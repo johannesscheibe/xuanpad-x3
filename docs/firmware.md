@@ -81,6 +81,23 @@ the regions by offset would yield opaque bytes without a file listing.
 An exact format specification or a matching vendor unpacker would help
 identify the contents. No external sources or vendor tools were used.
 
+## Public format references
+
+A [Hisense VIDAA analysis](https://github.com/ipanalytics/Hisense-Vidaa-Reverse-Engineering/blob/main/docs/01-firmware-container.md)
+reports the same REE field names and payload start at `0x1000`. It places
+the text at `0x302` versus `0x300` here. Its 9,856-byte trailer includes
+readable model and build identifiers. The X3 trailer is 3,600 bytes.
+The shared layout suggests a related packaging format. The comparison
+does not identify the X3 chip, encryption scheme or a compatible unpacker.
+
+An [Arçelik USB update guide](https://download.arcelik.com.tr/tvsoftwares/GY_Nasil_Guncellenir.pdf)
+shows the same PKG filename for a TV. The filename alone cannot identify
+the target device.
+
+For further parsing and extraction, use a disposable offline VM with a
+read-only input image, no shared folders, clipboard or USB passthrough,
+and bounded guest storage. Keep firmware executables inert.
+
 ## Comparison limits
 
 No readable `Hi3751`, `bigfish`, `TWJ21`, `oneday` or `V1.158` matched.
