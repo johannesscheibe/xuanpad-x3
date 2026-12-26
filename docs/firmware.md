@@ -12,8 +12,9 @@ installed HIT-TWJ21-V35.25.1.142 build, including any PCB restrictions.
 Place the unchanged 388,489,787-byte download at
 `local/firmware/XuanPad-X3-V1.158.paket` on the other machine.
 From the project root run `bash tools/vm-inspect.sh` after the VM setup below.
-Inside the VM, Python uses the standard library, reads the ZIP in memory and
-executes no package code. Search offsets are zero-based. A result of
+Inside the VM, Python reads the ZIP in memory and writes a temporary PKG
+copy for Debian's `blkid`. It executes no package code. Search offsets are
+zero-based. A result of
 `-1` means no exact match. Text columns cover ASCII and UTF-16LE in that order.
 
 The archive SHA-256 matches the local record in [device notes](x3.md).
@@ -80,6 +81,24 @@ custom containers, other codecs and encryption unresolved. Separating
 the regions by offset would yield opaque bytes without a file listing.
 An exact format specification or a matching vendor unpacker would help
 identify the contents. No external sources or vendor tools were used.
+
+### Filesystem probes in Debian 13
+
+The offline VM completed the scan with the original archive hash.
+`blkid -p` returned status 2 and no output for the whole PKG, the REE
+region and the trailer. No filesystem type was identified at those starts.
+The guest did not mount any part of the PKG.
+
+Across the PKG, 5,929 possible ext superblocks matched the two-byte
+magic. None had both a first data block of 0 or 1 and a logarithmic
+block size field from 0 through 6. For comparison, uniformly random
+bytes of this length would give about 5,926 matches for any two-byte
+sequence. The count alone gives no evidence of an ext partition.
+
+No tested EROFS, F2FS, UBIFS, cramfs, ELF, uImage, FDT/FIT, Android
+super partition, legacy LZ4, lzop, CAB or ZIP directory/end signature
+matched anywhere. These checks cover directly visible structures only.
+They provide no usable start offset for extracting a filesystem.
 
 ## Public format references
 

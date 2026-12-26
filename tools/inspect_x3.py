@@ -6,7 +6,9 @@ import lzma
 import math
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import zipfile
 import zlib
 from collections import Counter
@@ -84,3 +86,33 @@ for term in terms:
 for magic in (b"ANDROID!", b"Linux version ", b"U-Boot ", b"PK\x03\x04",
               bytes.fromhex("3aff26ed"), b"hsqs", b"UBI#"):
     print(magic, package.find(magic))
+
+for label, marker in {
+    "EROFS": "e2e1f5e0", "F2FS": "1020f5f2", "UBIFS": "31181006",
+    "cramfs": "453dcd28", "ELF": "7f454c46", "uImage": "27051956",
+    "FDT/FIT": "d00dfeed", "LZ4 legacy": "02214c18", "LZO": "894c5a4f000d0a1a0a",
+    "ZIP end": "504b0506", "ZIP directory": "504b0102", "CAB": "4d534346",
+    "Android super geometry": "67446c61", "Android super metadata": "30504c41",
+}.items():
+    print(label, "first offset", package.find(bytes.fromhex(marker)))
+
+ext_hits = 0
+for match in re.finditer(b"\x53\xef", package):
+    sb = match.start() - 56
+    if sb < 1024:
+        continue
+    ext_hits += 1
+    first, log_size = struct.unpack_from("<II", package, sb + 20)
+    if log_size <= 6 and first in (0, 1):
+        print("possible ext filesystem", sb - 1024)
+print("ext magic count", ext_hits)
+
+with tempfile.NamedTemporaryFile() as image:
+    image.write(package)
+    image.flush()
+    for label, offset, length in (("PKG", 0, len(package)), ("REE", start, size),
+                                  ("trailer", tail, len(package) - tail)):
+        probe = subprocess.run(
+            ["/usr/sbin/blkid", "-p", "-o", "value", "-s", "TYPE", "-O", str(offset),
+             "-S", str(length), image.name], capture_output=True, check=False)
+        print("blkid", label, probe.returncode, probe.stdout[:64], probe.stderr[:128])
