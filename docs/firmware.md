@@ -60,6 +60,27 @@ header, SquashFS or UBI magic tested by the script. Neither `U-Boot ` nor
 `recovery`, `build.prop`, `update.zip` or `install.img`. The update paths
 seen in installed apps therefore do not explain this delivery format.
 
+## Extraction tests
+
+Only the outer ZIP unpacked. In separate checks over standard input,
+macOS `file -b -` reported `data` and `bsdtar -tf -` reported
+`Unrecognized archive format` for the whole PKG, the REE region and the
+trailing region. The script prints SHA-256 hashes for all three inputs.
+
+At each of those three starts, gzip, zlib, raw DEFLATE, bzip2 and the
+XZ/LZMA auto decoder rejected the input. The script limits each probe
+to 64 KiB of input and output. It also checks the entire PKG for embedded
+streams. All 28 gzip prefixes and 26 bzip2 prefixes failed decoding.
+No XZ, 7z, RAR, Zstandard frame, LZ4 frame, ustar or new ASCII cpio
+markers matched. Neither did GPT, Android OTA payload, AVB metadata
+or vendor boot markers.
+
+These tests do not identify a specific MTK format version. They leave
+custom containers, other codecs and encryption unresolved. Separating
+the regions by offset would yield opaque bytes without a file listing.
+An exact format specification or a matching vendor unpacker would help
+identify the contents. No external sources or vendor tools were used.
+
 ## Comparison limits
 
 No readable `Hi3751`, `bigfish`, `TWJ21`, `oneday` or `V1.158` matched.

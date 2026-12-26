@@ -1,9 +1,13 @@
 """Read the X3 support ZIP in memory. Run from the repository root."""
 
+import bz2
 import hashlib
+import lzma
 import math
+import re
 import struct
 import zipfile
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -29,6 +33,38 @@ start, size, tail, length = struct.unpack_from("<4I", package, 0x50c)
 print(hex(start), hex(size), hex(tail), hex(length))
 if start + size != tail or tail + length != len(package):
     raise SystemExit("Inconsistent offsets")
+
+for label, offset, end in (("PKG", 0, len(package)), ("REE", start, tail),
+                           ("trailer", tail, len(package))):
+    sample = package[offset:min(offset + 65536, end)]
+    print(label, end - offset, hashlib.sha256(memoryview(package)[offset:end]).hexdigest())
+    for codec, decoder in (
+        ("gzip", zlib.decompressobj(31)),
+        ("zlib", zlib.decompressobj()),
+        ("raw DEFLATE", zlib.decompressobj(-15)),
+        ("bzip2", bz2.BZ2Decompressor()),
+        ("XZ/LZMA", lzma.LZMADecompressor(memlimit=64 << 20)),
+    ):
+        try:
+            output = decoder.decompress(sample, 65536)
+        except (zlib.error, OSError, lzma.LZMAError) as error:
+            print(codec, "rejected", error)
+        else:
+            print(codec, "output bytes", len(output), "end of stream", decoder.eof)
+
+for marker in (b"\xfd7zXZ\x00", b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07",
+               b"\x28\xb5\x2f\xfd", b"\x04\x22\x4d\x18", b"BZh",
+               b"\x1f\x8b\x08", b"ustar", b"070701", b"070702", b"AVB0",
+               b"EFI PART", b"CrAU", b"VNDRBOOT"):
+    print(marker, "occurrences", package.count(marker))
+    if marker in (b"BZh", b"\x1f\x8b\x08"):
+        for match in re.finditer(re.escape(marker), package):
+            decoder = bz2.BZ2Decompressor() if marker == b"BZh" else zlib.decompressobj(31)
+            try:
+                output = decoder.decompress(package[match.start():match.start() + 65536], 65536)
+            except (OSError, zlib.error):
+                continue
+            print("candidate", match.start(), len(output), "end of stream", decoder.eof)
 
 entropy = []
 for offset in range(start, tail, 65536):
