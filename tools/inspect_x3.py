@@ -1,0 +1,49 @@
+"""Read the X3 support ZIP in memory. Run from the repository root."""
+
+import hashlib
+import math
+import struct
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+archive = Path("local/firmware/XuanPad-X3-V1.158.paket")
+digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+print(archive.stat().st_size, digest)
+if digest != "a7d28fef5292e14b8415bb78c7a6a21f0ecc6e7a38276eb4bee9b1116f3e5013":
+    raise SystemExit("Unexpected archive SHA-256")
+
+with zipfile.ZipFile(archive) as source:
+    for member in source.infolist():
+        print(member.filename, member.file_size, member.date_time)
+    name = "upgrade_image_no_tvcertificate.pkg"
+    package = source.read(name)
+    print("auto_update", source.read("auto_update"))
+    expected, filename = source.read("upgrade_image_no_tvcertificate_MD5.txt").decode().split()
+    if filename != name or hashlib.md5(package).hexdigest() != expected:
+        raise SystemExit("MD5 file mismatch")
+    print(expected, hashlib.sha256(package).hexdigest())
+
+print(package[0x300:0x33d], package[0x500:0x508], package[0x578:0x580])
+start, size, tail, length = struct.unpack_from("<4I", package, 0x50c)
+print(hex(start), hex(size), hex(tail), hex(length))
+if start + size != tail or tail + length != len(package):
+    raise SystemExit("Inconsistent offsets")
+
+entropy = []
+for offset in range(start, tail, 65536):
+    counts = Counter(package[offset:offset + 65536])
+    probabilities = (count / 65536 for count in counts.values())
+    entropy.append(-sum(p * math.log2(p) for p in probabilities))
+print("64 KiB blocks, min/max bits per byte", len(entropy), min(entropy), max(entropy))
+
+terms = """
+Hi3751 bigfish TWJ21 oneday V1.158 com.smart.adevice com.smart.remote.control
+com.smart.mware com.define.shellservice com.google.android.core.services
+yunyiyun.com recovery update.zip install.img bootloader system.img build.prop
+""".split()
+for term in terms:
+    print(term, *(package.find(term.encode(enc)) for enc in ("ascii", "utf-16le")))
+for magic in (b"ANDROID!", b"Linux version ", b"U-Boot ", b"PK\x03\x04",
+              bytes.fromhex("3aff26ed"), b"hsqs", b"UBI#"):
+    print(magic, package.find(magic))

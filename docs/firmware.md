@@ -1,0 +1,90 @@
+# X3 support package V1.158
+
+The package does not establish compatibility with the [observed X3](x3.md).
+The header contains MTK markers. The device report identifies HiSilicon.
+The markers may identify a packaging format. They do not identify the target
+processor or prove that support sent the wrong file. Before using this image,
+ask support to confirm the package SHA-256 for Hi3751V352F_DMO and the
+installed HIT-TWJ21-V35.25.1.142 build, including any PCB restrictions.
+
+## Reproduce the inspection
+
+Place the unchanged 388,489,787-byte download at
+`local/firmware/XuanPad-X3-V1.158.paket` on the other machine.
+From the project root run `python3 -I tools/inspect_x3.py` with about 1 GiB
+of free RAM. It uses the standard library, reads the ZIP in memory and
+executes no package code. Search offsets are zero-based. A result of
+`-1` means no exact match. Text columns cover ASCII and UTF-16LE in that order.
+
+The archive SHA-256 matches the local record in [device notes](x3.md).
+All ZIP members passed CRC checks. The inner package MD5 matches the
+bundled file. These checks do not authenticate the publisher.
+
+| ZIP root entry | Bytes | ZIP date |
+|---|---:|---|
+| `upgrade_image_no_tvcertificate.pkg` | 388,374,032 | 2025-05-26 |
+| `upgrade_image_no_tvcertificate_MD5.txt` | 69 | 2025-05-26 |
+| `auto_update` | 6 | 2026-04-10 |
+
+The dates are archive metadata. They do not date the Android build.
+`auto_update` contains ASCII `123214` without a newline. Its role in
+automatic startup remains untested. The name `no_tvcertificate` says
+nothing conclusive about update signature checks.
+
+Inner package hashes
+
+- SHA-256 `eb02cfb5fb367023fe7565b80d33ea4308cdf7706c11f858e2bad522464cca08`
+- MD5 `227a9e67ba90c66111769a03ee58aad1`
+
+## Package layout
+
+At offset `0x300`, two ASCII lines specify `REE_OFFSET_START = 0x1000`
+and `REE_OFFSET_LEN = 0x17260000`. Between `MTK.....` at `0x500` and
+`.....mtk` at `0x578`, four little-endian 32-bit values at `0x50c`
+repeat the start and length and fit the remaining bytes exactly.
+
+| Region | Start | Bytes |
+|---|---:|---:|
+| Header | `0x0` | 4,096 |
+| REE | `0x1000` | 388,366,336 |
+| Unknown trailing data | `0x17261000` | 3,600 |
+
+These are container regions. No partition map was identified. Across all
+5,926 consecutive 64 KiB REE blocks, byte entropy ranges from 7.99626 to
+7.99793 bits per byte. Compression and encryption can both produce this
+pattern. The measurement cannot distinguish them.
+
+The full package has no Android boot image, Android sparse image, ZIP local
+header, SquashFS or UBI magic tested by the script. Neither `U-Boot ` nor
+`Linux version ` appears in plain ASCII. The searches also found no
+`recovery`, `build.prop`, `update.zip` or `install.img`. The update paths
+seen in installed apps therefore do not explain this delivery format.
+
+## Comparison limits
+
+No readable `Hi3751`, `bigfish`, `TWJ21`, `oneday` or `V1.158` matched.
+V1.158 is a support label. Its relation to the menu version and Android
+build `40.05.1.91` remains unknown. There is no basis to claim an upgrade
+from Android 9, a newer security patch, or a change to the kernel,
+bootloader, recovery or any specific partition.
+
+The following names all returned no match. Each service could still be
+present inside an encoded image.
+
+- `com.smart.adevice`
+- `com.smart.remote.control`
+- `com.smart.mware`
+- `com.define.shellservice`
+- `com.google.android.core.services`
+
+The same applies to `yunyiyun.com`. The earlier DNS observations cannot
+establish which app sent the queries or how this package behaves.
+The synced `local/apks/` contains four diagnostic APKs. The 97 exported
+APKs and their individual checksums were unavailable there for comparison.
+
+Support describes USB installation. The installed menu also offers OTA.
+The reviewed files document no supported way to remove services, enable
+administrative access, unlock the bootloader or install a custom image.
+They give no assurance about autofocus, keystone, cooling or HDMI after
+an update. A vendor build manifest, partition list and release notes for
+this exact package would allow a more specific comparison.
