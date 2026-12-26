@@ -117,6 +117,25 @@ For further parsing and extraction, use a disposable offline VM with a
 read-only input image, no shared folders, clipboard or USB passthrough,
 and bounded guest storage. Keep firmware executables inert.
 
+### Public unpacker checks
+
+The offline VM tested the following input requirements against the PKG.
+No third-party unpacker ran. These results concern the published parsers
+and the bytes as supplied.
+
+- [OpenLGTV header](https://github.com/openlgtv/epk2extract/blob/master/include/mediatek_pkg.h)
+  and [PKG recognition](https://github.com/openlgtv/epk2extract/blob/master/src/mediatek_pkg.c).
+  None of the PKG, REE or trailer starts has a recognized vendor prefix.
+  The alternative marker `#DH@FiRm` expected at byte 4 is absent throughout.
+  The X3 marker at 0x500 serves no role in this header test.
+- [MStar script parser](https://github.com/dipcore/mstar-bin-tool/blob/master/unpack.py).
+  The parser looks for a script terminated by 0xff within the first
+  16 KiB. The X3 bytes before that delimiter fail UTF-8 decoding.
+- [HiSilicon parser](https://github.com/shrinathpol/mstar-bin-tool/blob/master/unpack_hisi.py).
+  This Hi3751V350 example requires `LOADT` at byte zero. The sequence
+  is absent throughout the PKG. Its hard-coded list of 19 partitions
+  gives no evidence about the X3 layout.
+
 ## Comparison limits
 
 No readable `Hi3751`, `bigfish`, `TWJ21`, `oneday` or `V1.158` matched.

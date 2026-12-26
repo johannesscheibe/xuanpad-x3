@@ -69,6 +69,23 @@ for marker in (b"\xfd7zXZ\x00", b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07",
                 continue
             print("candidate", match.start(), len(output), "end of stream", decoder.eof)
 
+# https://github.com/openlgtv/epk2extract/blob/master/include/mediatek_pkg.h
+for label, offset in (("PKG", 0), ("REE", start), ("trailer", tail)):
+    header = package[offset:offset + 12]
+    print(label, "vendor prefix", header.startswith((b"hise", b"Shar", b"TPV", b"PHIL", b"Phil")),
+          "MTK firmware marker", header[4:12] == b"#DH@FiRm")
+print("MTK firmware marker anywhere", package.find(b"#DH@FiRm"))
+print("HiSilicon LOADT first offset", package.find(b"LOADT"))
+
+# https://github.com/dipcore/mstar-bin-tool/blob/master/unpack.py
+script, delimiter, _ = package[:16384].partition(b"\xff")
+try:
+    script.decode("utf-8")
+except UnicodeDecodeError:
+    print("MStar header UTF-8 invalid")
+else:
+    print("MStar header UTF-8 valid, delimiter present", bool(delimiter))
+
 entropy = []
 for offset in range(start, tail, 65536):
     counts = Counter(package[offset:offset + 65536])
