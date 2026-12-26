@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+toolchain="$root/local/toolchain"
+export JAVA_HOME="${JAVA_HOME:-$toolchain/amazon-corretto-17.jdk/Contents/Home}"
+platform="${ANDROID_PLATFORM_JAR:-$toolchain/android-9/android.jar}"
+build_tools="${ANDROID_BUILD_TOOLS:-$toolchain/android-14}"
+
+case "${1:-}" in
+  diagnostics) name=BeamerCheck-USB; min_sdk=23 ;;
+  apk-export) name=BeamerCheck-Backup; min_sdk=23 ;;
+  hardware) name=BeamerCheck-Hardware; min_sdk=28 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware}" >&2; exit 2 ;;
+esac
+
+src="$root/tools/$1"
+out="$root/build/$1"
+mkdir -p "$out/classes"
+sources=()
+for file in "$src"/*.java; do
+  [[ "$file" == *Test.java ]] || sources+=("$file")
+done
+
+"$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$out/classes" "${sources[@]}"
+"$build_tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" -o "$out/unsigned.apk"
+"$build_tools/d8" --min-api "$min_sdk" --lib "$platform" --output "$out" "$out/classes"/de/lokal/*/*.class
+zip -jq "$out/unsigned.apk" "$out/classes.dex"
+"$JAVA_HOME/bin/java" \
+  --add-exports java.base/sun.security.tools.keytool=ALL-UNNAMED \
+  --add-exports java.base/sun.security.x509=ALL-UNNAMED \
+  -cp "$build_tools/lib/apksigner.jar" "$root/tools/Sign.java" "$out/unsigned.apk" "$out/$name.apk"
+"$build_tools/apksigner" verify "$out/$name.apk"
+printf '%s\n' "$out/$name.apk"
