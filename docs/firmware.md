@@ -11,8 +11,8 @@ installed HIT-TWJ21-V35.25.1.142 build, including any PCB restrictions.
 
 Place the unchanged 388,489,787-byte download at
 `local/firmware/XuanPad-X3-V1.158.paket` on the other machine.
-From the project root run `python3 -I tools/inspect_x3.py` with about 1 GiB
-of free RAM. It uses the standard library, reads the ZIP in memory and
+From the project root run `bash tools/vm-inspect.sh` after the VM setup below.
+Inside the VM, Python uses the standard library, reads the ZIP in memory and
 executes no package code. Search offsets are zero-based. A result of
 `-1` means no exact match. Text columns cover ASCII and UTF-16LE in that order.
 
@@ -126,3 +126,22 @@ administrative access, unlock the bootloader or install a custom image.
 They give no assurance about autofocus, keystone, cooling or HDMI after
 an update. A vendor build manifest, partition list and release notes for
 this exact package would allow a more specific comparison.
+
+## Offline VM on Apple silicon
+
+Run `bash tools/vm-inspect.sh` from the project root on APFS. The script
+uses Homebrew QEMU with Apple's Hypervisor framework, one CPU and 2 GiB
+of RAM. It has no graphical desktop, network adapter, host directory
+shares, clipboard or USB passthrough. The guest sees a read-only ISO
+containing cloud-init instructions, the analysis script and a copy of
+the original ZIP. The guest checks the network interfaces and read-only
+flag before running Python as nobody with a 180-second analysis timeout.
+The timeout excludes boot and shutdown. QEMU discards guest writes on exit.
+The launcher removes the temporary ISO and console log.
+
+For a new Mac install QEMU with `brew install qemu`. Save the
+[Debian 13 generic ARM64 image](https://cloud.debian.org/images/cloud/trixie/latest/debian-13-generic-arm64.qcow2)
+as `local/vm/debian.qcow2`. Check the image against Debian's
+[SHA-512 list](https://cloud.debian.org/images/cloud/trixie/latest/SHA512SUMS).
+The latest image changes over time. The tested image had SHA-512
+`659b0c994ed75fc74aeeb1b199b25c584caac2128726546343165e9b5bf5598f838cd6ed72c0a8114498722b796bb5cb3b39fce2a7c435f7f431b3ba03b10a9d`.

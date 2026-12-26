@@ -1,4 +1,4 @@
-"""Read the X3 support ZIP in memory. Run from the repository root."""
+"""Read the X3 support ZIP in memory inside the offline VM."""
 
 import bz2
 import hashlib
@@ -6,12 +6,13 @@ import lzma
 import math
 import re
 import struct
+import sys
 import zipfile
 import zlib
 from collections import Counter
 from pathlib import Path
 
-archive = Path("local/firmware/XuanPad-X3-V1.158.paket")
+archive = Path(sys.argv[1])
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 print(archive.stat().st_size, digest)
 if digest != "a7d28fef5292e14b8415bb78c7a6a21f0ecc6e7a38276eb4bee9b1116f3e5013":
