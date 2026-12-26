@@ -1,0 +1,28 @@
+# Local artifacts
+/local/
+/artifacts/
+*.apk
+*.paket
+*.img
+*.bin
+*.zip
+*.tar.gz
+*.eml
+*.eth
+*.pcap
+*.pcapng
+*.jks
+*.keystore
+*.pem
+.env
+.env.*
+*.env
+
+# Build outputs and local SDK configuration
+/build/
+**/build/
+.gradle/
+*.class
+*.dex
+local.properties
+.DS_Store
