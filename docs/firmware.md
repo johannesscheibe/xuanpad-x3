@@ -5,7 +5,8 @@ The header contains MTK markers. The device report identifies HiSilicon.
 The markers may identify a packaging format. They do not identify the target
 processor or prove that support sent the wrong file. Before using this image,
 ask support to confirm the package SHA-256 for Hi3751V352F_DMO and the
-installed HIT-TWJ21-V35.25.1.142 build, including any PCB restrictions.
+installed HIT-TWJ21-V35.25.1.142 build on PCB `EMB-HI352X3-V01A-1241`
+with second line `2024-08-19-E`.
 
 ## Reproduce the inspection
 
