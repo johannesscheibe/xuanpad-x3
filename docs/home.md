@@ -156,3 +156,10 @@ oder den Prozess, muss X3 Plus erneut geöffnet werden.
 Am Gerät mehrmals aus USB und Einstellungen Home drücken. Falls das
 Originalmenü bleibt, 450 ms testen. Mit „Aus“ muss Home beim Original
 bleiben. Nach einem Neustart die gespeicherte Auswahl prüfen.
+
+Im Gerätetest mit 0.2 gelang die Rückkehr ohne sichtbares Originalmenü.
+Nach HDMI blieb die Herstelleroberfläche sichtbar. Taste und Verzögerung
+für diesen Fall sind noch zu prüfen. Die Quellenauswahl ruft über
+`ProjectionUtil.selectSource()` und `startAtv()` die separate Aktivität
+`com.hisilicon.tvui.MainActivity` auf. Ob X3 Plus beim Verlassen von HDMI
+das Home-Signal erhält, ist offen.
