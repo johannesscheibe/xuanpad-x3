@@ -91,7 +91,7 @@ Ursprünglich war „Default Launcher“ markiert. Dort lässt sich die Auswahl
 wieder ändern. Ein Neustart nach dem Zurückstellen wurde noch nicht getestet.
 
 Nach Auswahl von „X3 Launcher“ erschien beim Einschalten zunächst das
-XuanPad-Startbild, dann ein animierter Kreis mit „Loading“ und direkt X3 Launcher.
+XuanPad-Startbild, dann eine helle Fläche mit acht farbigen Balken und „loading“ und direkt X3 Launcher.
 Das Herstellermenü war bis zum Druck auf die Home-Taste nicht zu sehen.
 Dauer und Ursache der Ladephase sind ungeklärt.
 
@@ -101,3 +101,24 @@ für eine konfigurierte Start-App ruft er später nur dann `goBootApp()`
 auf, wenn `ro.sys.bootapp.support_home` aktiv ist (Vorgabe false).
 Sonst folgt `goHome()`. Das passt zum Test. Der tatsächliche Wert und
 der Weg des Tastendrucks sind nicht gemessen.
+
+## Startzeit messen
+
+Mit `bash tools/build.sh timing` entsteht `build/timing/X3-Startzeit.apk`.
+Die Messversion verwendet die beiden Kacheln von X3 Home und hat keinen
+HOME-Eintrag. Installiere sie zusätzlich und wähle in X3 Startmenü
+„X3 Startzeit“. Starte den Projektor vollständig neu. Fotografiere die
+vier Zeilen vor dem ersten Tastendruck. Wähle anschließend im Startmenü
+wieder „X3 Launcher“, bevor du die Messversion entfernst.
+
+Die erste Zahl zeigt die Systemlaufzeit beim Prozessstart. Die nächsten
+beiden messen die Zeit bis zum Eintritt in onCreate und von dort bis zum
+ersten onDraw. Nur ein Kaltstart mit neuem Prozess ist aussagekräftig.
+Der Beginn der Projektion und die Dauer der Balkenanimation lassen sich
+daraus allein nicht ableiten. Dafür beim selben Start die Zeit vom
+Einschalten bis zum Logo, zu den Balken und zu den Kacheln notieren.
+
+Nach dem ersten Zeichnen fragt die App über getprop ausschließlich
+`ro.sys.bootapp.support_home` und `ro.sys.force.launcher` ab. „Unbekannt“
+kann einen fehlenden oder unlesbaren Wert bedeuten. Die Abfrage ändert
+keine Einstellungen und erfasst keinen Tastendruck.

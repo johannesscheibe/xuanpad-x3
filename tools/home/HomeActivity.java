@@ -44,6 +44,7 @@ public class HomeActivity extends Activity {
     private int selected;
     private float unit;
     private TextView status;
+    protected LinearLayout content;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -51,6 +52,7 @@ public class HomeActivity extends Activity {
         unit = Math.min(screen.widthPixels / 1280f, screen.heightPixels / 720f);
 
         LinearLayout root = new LinearLayout(this);
+        content = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NIGHT);
         root.setPadding(px(64), px(44), px(64), px(36));
@@ -58,7 +60,7 @@ public class HomeActivity extends Activity {
             home = new ComponentName(this, "de.lokal.x3launcher.Home");
             hint = "Zurück öffnet das Originalmenü. Mit ↓ zur Home-Taste.";
         }
-        root.addView(text(home == null ? "X3 Home" : "X3 Launcher", 36, ColorStateList.valueOf(TEXT), true));
+        root.addView(text(getTitle().toString(), 36, ColorStateList.valueOf(TEXT), true));
 
         LinearLayout row = new LinearLayout(this);
         row.setBaselineAligned(false);

@@ -14,16 +14,18 @@ case "${1:-}" in
   home) name=X3-Home; min_sdk=28 ;;
   bootmenu) name=X3-Startmenue; min_sdk=28 ;;
   homecheck) name=X3-Homecheck; min_sdk=28 ;;
+  timing) name=X3-Startzeit; min_sdk=28 ;;
   launcher) name=X3-Launcher; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu}" >&2; exit 2 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu|timing}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
 manifest="$src/AndroidManifest.xml"
-if [[ "$1" == launcher ]]; then src="$root/tools/home"; fi
+sources=()
+if [[ "$1" == timing ]]; then sources+=("$src/TimingActivity.java"); fi
+if [[ "$1" == launcher || "$1" == timing ]]; then src="$root/tools/home"; fi
 out="$root/build/$1"
 mkdir -p "$out/classes"
-sources=()
 for file in "$src"/*.java; do
   [[ "$file" == *Test.java ]] || sources+=("$file")
 done
