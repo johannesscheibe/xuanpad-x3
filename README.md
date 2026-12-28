@@ -22,3 +22,5 @@ new build signed with a different key.
 
 See [device notes](docs/x3.md) for the observed configuration, network findings,
 and firmware information.
+See the [offline target and research plan](docs/plan.md) for priorities,
+test criteria and ownership of parallel work.
