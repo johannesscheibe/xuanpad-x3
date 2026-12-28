@@ -16,7 +16,9 @@ retain their own permissions, so network isolation is a separate step.
 Version 0.4 puts USB and HDMI above seven controls. Move the focus with
 the arrow keys to see what each tile does. Press OK to select it.
 The [screenshots and remote guide](docs/home.md#x3-plus-04) show the
-rendered interface at 1280 × 720. Testing 0.4 on the projector is pending.
+rendered interface at 1280 × 720. The owner tested 0.4 on the X3 and
+reported that all functions worked. The [projection photo](docs/screenshots/x3-plus-0.4/projector.jpg)
+shows the picture mode tile selected.
 
 On the X3, we verified USB playback with audio, pause and seeking in
 X3 Home. The vendor's startup picker launched X3 Launcher directly after

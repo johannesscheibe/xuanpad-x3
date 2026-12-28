@@ -188,8 +188,14 @@ gespeichert. Nach einem Update durch Deinstallation gilt wieder die Vorgabe
 100 ms. „Projektor“ öffnet die Projektoreinstellungen, „Original“ das
 Herstellermenü. „Start-App“ ersetzt den früheren Weg über „Bild & Start“.
 
-Am Gerät noch zu prüfen sind die Lesbarkeit auf der Wand, die Navigation
-mit der Fernbedienung, alle neun Ziele und die Home-Rückkehr.
+### Gerätetest mit Version 0.4
+
+Der Besitzer hat Version 0.4 auf dem X3 getestet und bestätigt, dass
+alle Funktionen wie erwartet arbeiten. Auf dem Foto ist „Bildmodus“
+unten rechts ausgewählt. Die helle Kachel hebt sich auf der Wand klar
+ab. „Home 100“ zeigt die eingestellte Rückkehrzeit von 100 ms.
+
+<img src="screenshots/x3-plus-0.4/projector.jpg" width="520" alt="X3 Plus auf der Wand mit ausgewähltem Bildmodus">
 
 ### Home-Rückkehr ausschalten
 
