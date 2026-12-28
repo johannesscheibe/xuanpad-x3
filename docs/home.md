@@ -167,6 +167,12 @@ das Home-Signal erhält, ist offen.
 
 ## X3 Plus 0.4
 
+Die Screenshots zeigen die gerenderte App mit 1280 × 720 Pixeln.
+Mit den Pfeiltasten wechselst du zwischen den Kacheln. OK führt die
+ausgewählte Aktion aus.
+
+![USB ist ausgewählt. Oben steht die Erklärung zur Medienwiedergabe.](screenshots/x3-plus-0.4/usb.png)
+
 Alle neun Funktionen stehen auf einem Bildschirm. USB und die Geräteoptionen
 liegen links auf blauen Kacheln, HDMI und die Bildeinstellungen rechts auf
 petrolfarbenen. Die ausgewählte Kachel wird hell und etwas größer. Oben stehen
@@ -184,3 +190,19 @@ Herstellermenü. „Start-App“ ersetzt den früheren Weg über „Bild & Start
 
 Am Gerät noch zu prüfen sind die Lesbarkeit auf der Wand, die Navigation
 mit der Fernbedienung, alle neun Ziele und die Home-Rückkehr.
+
+### Home-Rückkehr ausschalten
+
+Wähle die Kachel mit dem Haus und drücke OK, bis „Home aus“ erscheint.
+Dann führt die Home-Taste zum Originalmenü. Ein weiterer Druck auf OK
+aktiviert wieder die Rückkehr nach 100 ms.
+
+![Die ausgewählte Home-Kachel zeigt „Home aus“.](screenshots/x3-plus-0.4/home-off.png)
+
+### Wenn die Quellenauswahl fehlt
+
+Dieser Screenshot zeigt einen simulierten Fehler. Fehlt das Menü,
+verwende die Quellentaste der Fernbedienung. Im Gerätetest mit 0.1
+ließ sich die HDMI-Auswahl öffnen.
+
+![Gelber Hinweis über der HDMI-Kachel mit Verweis auf die Quellentaste.](screenshots/x3-plus-0.4/source-error.png)

@@ -11,6 +11,13 @@ It opens the installed USB browser, HDMI source selector and projector
 settings. It requests no Android permissions. The vendor apps it opens
 retain their own permissions, so network isolation is a separate step.
 
+![X3 Plus 0.4 with USB selected and all nine remote controls visible](docs/screenshots/x3-plus-0.4/usb.png)
+
+Version 0.4 puts USB and HDMI above seven controls. Move the focus with
+the arrow keys to see what each tile does. Press OK to select it.
+The [screenshots and remote guide](docs/home.md#x3-plus-04) show the
+rendered interface at 1280 × 720. Testing 0.4 on the projector is pending.
+
 On the X3, we verified USB playback with audio, pause and seeking in
 X3 Home. The vendor's startup picker launched X3 Launcher directly after
 the boot animation. X3 Plus added HDMI selection and automatic return
