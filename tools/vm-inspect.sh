@@ -6,7 +6,18 @@ work=$(mktemp -d "$vm/run.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 seed=$work/seed
 mkdir "$seed"
-cp -c local/firmware/XuanPad-X3-V1.158.paket "$seed/input.zip"
+case ${1:-firmware} in
+  firmware)
+    cp -c local/firmware/XuanPad-X3-V1.158.paket "$seed/input.zip"
+    cp tools/inspect_x3.py "$seed/"
+    ;;
+  apks)
+    source_dir=local/apks/APKs-1797771039141
+    zip -0 -q -j "$seed/export.zip" "$source_dir"/*.apk "$source_dir/SHA256SUMS"
+    cp tools/inspect_apks.py "$seed/"
+    ;;
+  *) exit 2 ;;
+esac
 printf 'version: 2\nethernets: {}\n' > "$seed/network-config"
 cp tools/inspect_x3.py "$seed/"
 printf 'instance-id: x3-offline\nlocal-hostname: x3\n' > "$seed/meta-data"
@@ -24,7 +35,11 @@ test "$(ls /sys/class/net)" = lo
 test "$(cat /sys/block/vdb/ro)" = 1
 mount -o ro,nodev,nosuid,noexec /dev/vdb /mnt
 cd /mnt
-runuser -u nobody -- timeout 180 python3 -I -u inspect_x3.py input.zip
+if test -f inspect_apks.py; then
+    runuser -u nobody -- timeout 180 python3 -I -u inspect_apks.py
+else
+    runuser -u nobody -- timeout 180 python3 -I -u inspect_x3.py input.zip
+fi
 echo X3-PASS
 GUEST
 hdiutil makehybrid -iso -joliet -default-volume-name cidata -o "$work/input.iso" "$seed"

@@ -156,8 +156,8 @@ present inside an encoded image.
 
 The same applies to `yunyiyun.com`. The earlier DNS observations cannot
 establish which app sent the queries or how this package behaves.
-The synced `local/apks/` contains four diagnostic APKs. The 97 exported
-APKs and their individual checksums were unavailable there for comparison.
+The [97 installed APKs](apks.md) are now available. Comparing versions
+still requires a readable package inventory for the support update.
 
 Support describes USB installation. The installed menu also offers OTA.
 The reviewed files document no supported way to remove services, enable
