@@ -26,23 +26,25 @@ manifest="$src/AndroidManifest.xml"
 res="$src/res"
 sources=()
 case "$1" in
-  home|launcher|timing) sources+=("$root/x3/HomeActivity.java") ;;
+  launcher|timing) sources+=("$root/tools/home/HomeActivity.java") ;;
 esac
 out="$root/build/$1"
-mkdir -p "$out/classes"
+mkdir -p "$out"
+classes=$(mktemp -d "$out/classes.XXXXXX")
+trap 'rm -rf "$classes"' EXIT
 shopt -s nullglob
 for file in "$src"/*.java; do
   [[ "$file" == *Test.java ]] || sources+=("$file")
 done
 
-"$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$out/classes" "${sources[@]}"
+"$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$classes" "${sources[@]}"
 link_args=(-I "$platform" --manifest "$manifest" -o "$out/unsigned.apk")
 if [[ -d "$res" ]]; then
   "$build_tools/aapt2" compile --dir "$res" -o "$out/resources.zip"
   link_args+=("$out/resources.zip")
 fi
 "$build_tools/aapt2" link "${link_args[@]}"
-"$build_tools/d8" --min-api "$min_sdk" --lib "$platform" --output "$out" "$out/classes"/de/lokal/*/*.class
+"$build_tools/d8" --min-api "$min_sdk" --lib "$platform" --output "$out" "$classes"/de/lokal/*/*.class
 zip -jq "$out/unsigned.apk" "$out/classes.dex"
 "$JAVA_HOME/bin/java" \
   --add-exports java.base/sun.security.tools.keytool=ALL-UNNAMED \
