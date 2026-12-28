@@ -19,6 +19,10 @@ die Netzwerksperre.
 
 ## Test mit der Fernbedienung
 
+Am 28.12.2026 ließ sich X3 Home 0.1 auf dem X3 installieren. Beide
+Kacheln öffneten das jeweilige Menü. Ob die Videowiedergabe funktioniert
+und die Auswahl nach der Rückkehr erhalten bleibt, ist noch offen.
+
 | Aktion | Erwartung |
 |---|---|
 | Mit den Pfeiltasten wechseln | Die Auswahl ist aus Sitzentfernung eindeutig sichtbar. |
@@ -32,7 +36,7 @@ die Netzwerksperre.
 Prüfe HDMI weiterhin mit der Quellentaste. Bei einem Fehler notiere die
 gewählte Aktion, den angezeigten Text und ob die gleiche Funktion über
 das bisherige Menü funktioniert. Die [APK-Analyse](android.md) belegt
-die Einträge im Manifest. Der Gerätetest steht aus.
+die Einträge im Manifest.
 
 Entferne bei Bedarf nur X3 Home über die Android-Appverwaltung.
 Das lokale Buildskript signiert jeden Build neu. Deinstalliere deshalb

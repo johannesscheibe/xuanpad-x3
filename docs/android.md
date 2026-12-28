@@ -168,8 +168,11 @@ If an ordinary intent tester is already available, resolve the table
 entries from its own app identity and compare the returned components.
 Launch only the normal menus and local media with the remote available.
 Record missing handlers, permission denials, blank screens and successful
-returns separately. Without such a caller, third-party access stays
-unverified. Do not change defaults to perform this test.
+returns separately. Do not change defaults to perform this test.
+
+On 2026-12-28, [X3 Home 0.1](home.md) opened both the USB file manager
+and projector settings on the X3. This confirms third-party access to
+those two menus. Playback and return navigation remain unverified.
 
 ## Optional prototype and rollback
 
