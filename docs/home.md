@@ -136,22 +136,23 @@ zur Stoppuhr lässt sich keiner einzelnen Startphase zuordnen.
 Das passt zur Rückkehr ins Originalmenü bei Home. Die Anzeige „unbekannt“
 für `ro.sys.bootapp.support_home` belegt keinen expliziten Wert `false`.
 
-## X3 Plus auf dem Projektor testen
+## X3 Plus 0.2
 
-`bash tools/build.sh plus` erzeugt `build/plus/X3-Plus.apk`. Installiere
-X3 Plus zusätzlich und öffne es im App-Menü. Der Autostart bleibt unverändert.
-Mit ↓ erreichst du Quellen, Bild und Start, App-Verwaltung und den Home-Test.
-Die Menüaufrufe stehen in den gesicherten APKs. Ob HDMI als Quelle erscheint
-und die Bildmenüs ohne weitere Parameter funktionieren, ist am Gerät zu prüfen.
+In 0.1 funktionierten HDMI-Auswahl und einmalige Rückkehr nach 450 ms
+am Gerät. Kurz war das Originalmenü sichtbar.
 
-Wähle „Home testen“, öffne USB-Medien und drücke innerhalb von zwei Minuten
-Home. X3 Plus wartet einmalig auf CLOSE_SYSTEM_DIALOGS mit dem Grund
-`homekey`. Der Empfänger in UpgradeWindow der Hersteller-App com.smart.mware
-kennt diesen Grund. Das belegt keine Zustellung an Drittanbieter.
+`bash tools/build.sh plus` erzeugt `build/plus/X3-Plus.apk`. Wegen der
+wechselnden Signatur zuerst die alte Plus-Version deinstallieren.
+X3 Startmenü als Rückweg behalten. X3 Plus manuell öffnen und nach
+erfolgreichem Test unter „Bild & Start“ → „Start-App“ auswählen.
 
-Nach Empfang beendet X3 Plus den Test und versucht nach 450 ms, wieder
-in den Vordergrund zu kommen. Die Verzögerung soll dem Originalmenü Zeit
-zum Öffnen geben. Sie ist noch nicht am Gerät geprüft. Home bleibt bei der
-Firmware. Falls das Originalmenü bleibt, öffne X3 Plus manuell und prüfe
-die Meldung. Android kann den Prozess im Hintergrund beenden. Dann geht
-auch das Ergebnis verloren. „Test stoppen“ beendet das Warten vorzeitig.
+Ab dem Start lauscht 0.2 auf CLOSE_SYSTEM_DIALOGS mit dem Grund
+`homekey`. Die App holt sich nach 100 ms in den Vordergrund. Über
+die Home-Schaltfläche sind auch 450 ms und „Aus“ wählbar. Die Auswahl
+bleibt gespeichert. „Aus“ beendet das Lauschen und verwirft ausstehende
+Rückrufe. Die Firmware behält die Home-Taste. Beendet Android die Aktivität
+oder den Prozess, muss X3 Plus erneut geöffnet werden.
+
+Am Gerät mehrmals aus USB und Einstellungen Home drücken. Falls das
+Originalmenü bleibt, 450 ms testen. Mit „Aus“ muss Home beim Original
+bleiben. Nach einem Neustart die gespeicherte Auswahl prüfen.
