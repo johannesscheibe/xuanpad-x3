@@ -58,3 +58,13 @@ neben X3 Home. Lass den Hersteller-Launcher aktiviert.
 4. Öffne X3 Launcher bei Bedarf über das App-Menü. Mit ↓ und
    „Aus Home-Auswahl entfernen“ schaltest du die Registrierung wieder aus.
    Prüfe anschließend die Home-Taste. Der Test setzt keinen Standard.
+
+Beim ersten Test öffnete die Home-Taste ohne Auswahl die Herstelleroberfläche.
+Ob Android X3 Launcher dabei als Kandidaten erkannte, ist offen.
+
+Baue mit `bash tools/build.sh homecheck` die separate Prüf-App
+`build/homecheck/X3-Homecheck.apk`. Lass X3 Launcher installiert und
+prüfe, ob die Schaltfläche „Aus Home-Auswahl entfernen“ zeigt. Lass
+sie in diesem Zustand. Öffne X3 Homecheck und fotografiere die Anzeige.
+Die App fragt das HOME-Ziel und die verfügbaren Kandidaten ab. Sie kann
+nicht erkennen, ob die Fernbedienung diesen Android-Aufruf verwendet.
