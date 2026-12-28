@@ -21,14 +21,16 @@ case "${1:-}" in
 esac
 
 src="$root/tools/$1"
+if [[ "$1" == plus ]]; then src="$root/x3"; fi
 manifest="$src/AndroidManifest.xml"
 res="$src/res"
 sources=()
-if [[ "$1" == timing ]]; then sources+=("$src/TimingActivity.java"); fi
-if [[ "$1" == plus ]]; then sources+=("$src/PlusActivity.java"); fi
-if [[ "$1" == launcher || "$1" == timing || "$1" == plus ]]; then src="$root/tools/home"; fi
+case "$1" in
+  home|launcher|timing) sources+=("$root/x3/HomeActivity.java") ;;
+esac
 out="$root/build/$1"
 mkdir -p "$out/classes"
+shopt -s nullglob
 for file in "$src"/*.java; do
   [[ "$file" == *Test.java ]] || sources+=("$file")
 done
