@@ -1,51 +1,56 @@
-# X3 Plus lokal aktualisieren
+# X3 Plus über GitHub Actions veröffentlichen
 
-Führe die Befehle im Terminal im Hauptverzeichnis des Repos aus.
-Du brauchst die in der [README](../README.md) beschriebene Toolchain
-und Python 3. Der Projektor kann offline bleiben.
+Das private Repo baut bei Pushes auf main und Pull Requests eine unsignierte
+Testversion. Erst ein Tag wie `v0.5.0` startet die Signierung. GitHub Releases
+enthält die APK, ihre SHA-256-Prüfsumme und automatisch erzeugte Release Notes.
 
-## Einmalige Einrichtung auf dem Mac
+## Einmal am Mac einrichten
 
-1. Starte `python3 x3/release.py --init`. Gib das neue Passwort direkt
-   in der Eingabeaufforderung von keytool ein. Das Skript legt einen
-   PKCS12-Schlüsselspeicher im Ordner „X3 Plus“ unter „Application Support“
-   deiner Benutzerbibliothek an.
-2. Sichere den Schlüsselspeicher außerhalb des Macs und bewahre das
-   Passwort getrennt auf. Ohne diesen Schlüssel kannst du die installierte
-   App künftig nicht mehr direkt aktualisieren.
-3. Stecke den USB-Stick SANDISK ein und starte `python3 x3/release.py`.
-   Gib das Passwort am Terminal ein. Der erste Release heißt 0.5.
-4. Stelle am X3 über X3 Startmenü „Default Launcher“ ein. Entferne nur
-   die bisherige X3-Plus-Testversion. Installiere X3-Plus.apk vom Stick
-   und wähle X3 Plus wieder als Start-App. Stelle die Home-Verzögerung
-   bei Bedarf neu ein.
+Im Hauptverzeichnis des Repos mit der Toolchain aus der README und einer
+angemeldeten GitHub CLI arbeiten. Nur Personen mit vertrauenswürdigem
+Schreibzugriff zulassen. Änderungen an Workflows können auf Repository
+Secrets zugreifen. Der Schlüssel liegt nach der Einrichtung auch bei GitHub.
 
-## Weitere Releases
+1. Nur für einen neuen Schlüssel `python3 x3/release.py --init` starten.
+   Ein starkes Passwort im Terminal wählen. Bei vorhandenem Schlüssel aus
+   der lokalen Einrichtung diesen Schritt überspringen.
+2. Den PKCS12-Speicher im Ordner „X3 Plus“ der Benutzerbibliothek unter
+   „Application Support“ sichern. Passwort getrennt aufbewahren. Bei einem
+   Rechnerwechsel das Original wiederherstellen, keinen Ersatz erzeugen.
+3. `python3 x3/release.py --setup` ausführen. Für die Zertifikatsprüfung
+   und für die GitHub-Abfrage dasselbe Passwort eingeben. Die CLI richtet
+   die Secrets `X3_KEYSTORE_BASE64` und `X3_STORE_PASSWORD` sowie die
+   Variable `X3_CERT_SHA256` ein. Sie speichert den öffentlichen Fingerabdruck
+   zusätzlich lokal für die USB-Prüfung. Das Kommando ersetzt vorhandene
+   GitHub-Werte. Nur mit dem ursprünglichen Schlüssel erneut ausführen.
 
-Committe die Änderungen. Führe mit eingestecktem Stick erneut
-`python3 x3/release.py` aus. Öffne die APK am X3 und bestätige das Update.
-Wenn Android eine Deinstallation verlangt, brich ab und prüfe die Signatur.
+## Release erstellen
 
-Das Skript prüft Paketname, Version, APK-Signatur und ab dem zweiten
-Release den Zertifikatsfingerabdruck des vorigen Git-Tags. Es ersetzt nur
-`X3-Plus.apk` nach dem Bytevergleich und wirft den Stick aus. Bei einem
-Fehler vor dem Auswerfen bleibt der Stick möglicherweise eingehängt.
+Nach grünem Build auf main den geprüften Commit markieren und den Tag
+pushen. Die Version immer erhöhen. Für spätere Releases beide Befehle
+anpassen.
 
-Mit `--build-only` entfällt der USB-Schritt. Auch dieser Aufruf erzeugt
-einen Release. Die APK liegt unter `build/releases/`. Derselbe Commit
-verwendet dieselbe Version erneut. Der nächste veröffentlichte Commit
-bekommt die nächste Nummer, auch bei reinen Dokumentationsänderungen.
+```sh
+git tag v0.5.0
+git push origin refs/tags/v0.5.0
+```
 
-Der erste lokale Tag heißt `x3-v0.5`. Der Tag enthält den öffentlichen
-Zertifikatsfingerabdruck. Sichere die Release-Historie mit
-`git push --follow-tags origin main`. Vor dem Wechsel auf einen anderen
-Mac alle Tags holen und denselben Schlüssel wiederherstellen.
-Nur von einem vollständigen Checkout mit aktueller Historie veröffentlichen.
+Der Android-Versionscode ist Major × 1 000 000 + Minor × 1 000 + Patch.
+Die erste Version 0.5.0 erhält 5000. Minor und Patch dürfen je höchstens
+999 sein. Die Entwicklungsversion aus dem lokalen Build dient nur zum Testen.
 
-## Prüfung am Gerät
+## Auf den Stick kopieren
 
-Beim ersten Update von 0.5 auf 0.6 prüfen, ob der Installer das Update
-akzeptiert und Home-Verzögerung sowie Start-App nach dem Neustart erhalten
-bleiben. Die lokale Prüfung ersetzt diesen Gerätetest nicht.
+Nach erfolgreicher Veröffentlichung SANDISK einstecken und
+`python3 x3/release.py` ausführen. Das Skript lädt das neueste Release,
+prüft Prüfsumme, Paketname, Version, Signatur und lokalen Fingerabdruck.
+Erst nach einem Bytevergleich ersetzt es X3-Plus.apk und wirft den Stick aus.
+Bei Fehlern den Stick vor dem Abziehen manuell auswerfen.
 
-Die Tests laufen mit `python3 -B -m unittest x3.test_release`.
+Beim Wechsel von 0.4 zuerst in X3 Startmenü „Default Launcher“ auswählen.
+Nur die alte X3-Plus-Version entfernen, die neue installieren und als
+Start-App auswählen. Bei späteren Updates die APK direkt öffnen. Falls
+Android eine Deinstallation verlangt, abbrechen und die Signatur prüfen.
+Beim ersten Update Home-Verzögerung und Start-App nach Neustart prüfen.
+
+Lokale Tests laufen mit `python3 -B -m unittest x3.test_release`.

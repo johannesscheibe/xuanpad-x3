@@ -1,0 +1,80 @@
+name: X3 Plus
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test release tooling
+        run: python3 -m unittest x3.test_release
+      - name: Prepare Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM_JAR=$ANDROID_HOME/platforms/android-28/android.jar" >> "$GITHUB_ENV"
+          echo "ANDROID_BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-28" "build-tools;34.0.0"
+      - name: Build and verify package
+        run: |
+          tag=v0.5.0
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
+          code=$(python3 -c 'from x3.release import version; import sys; print(version(sys.argv[1])[0])' "$tag")
+          bash tools/build.sh plus --unsigned build/release "$code" "${tag#v}"
+          apk=build/release/aligned.apk
+          "$ANDROID_BUILD_TOOLS/zipalign" -c 4 "$apk"
+          "$ANDROID_BUILD_TOOLS/aapt" dump badging "$apk" > build/badging.txt
+          grep -F "package: name='de.lokal.plus' versionCode='$code' versionName='${tag#v}' " build/badging.txt
+          grep -F "leanback-launchable-activity: name='de.lokal.plus.PlusActivity'" build/badging.txt
+          if grep -q '^uses-permission' build/badging.txt; then exit 1; fi
+      - name: Sign release
+        if: github.ref_type == 'tag'
+        env:
+          STORE_DATA: ${{ secrets.X3_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.X3_STORE_PASSWORD }}
+        run: |
+          umask 077
+          store=$(mktemp)
+          trap 'rm -f "$store"' EXIT
+          test -n "$STORE_DATA" && test -n "$STORE_PASSWORD" || exit 1
+          printf '%s' "$STORE_DATA" | base64 --decode > "$store"
+          "$ANDROID_BUILD_TOOLS/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-key-alias x3 --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD --out X3-Plus.apk build/release/aligned.apk
+      - name: Verify signature and checksum
+        if: github.ref_type == 'tag'
+        env:
+          PIN: ${{ vars.X3_CERT_SHA256 }}
+        run: |
+          sha256sum X3-Plus.apk > X3-Plus.apk.sha256
+          python3 -c 'from x3.release import verify_download, Path, os; verify_download(Path("X3-Plus.apk"), os.environ["GITHUB_REF_NAME"], os.environ["PIN"])'
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: signed-release
+          path: |
+            X3-Plus.apk
+            X3-Plus.apk.sha256
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "X3 Plus $GITHUB_REF_NAME" X3-Plus.apk X3-Plus.apk.sha256

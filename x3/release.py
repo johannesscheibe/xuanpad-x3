@@ -1,5 +1,6 @@
 """Run from the repository root in an interactive macOS terminal."""
-import argparse
+import hashlib
+import sys
 import filecmp
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ SDK = ROOT / "local/toolchain"
 TOOLS = Path(os.getenv("ANDROID_BUILD_TOOLS", SDK / "android-14"))
 JAVA = Path(os.environ.setdefault("JAVA_HOME", str(SDK / "amazon-corretto-17.jdk/Contents/Home")))
 STORE = Path.home() / "Library/Application Support/X3 Plus/release.p12"
-ARCHIVE = ROOT / "build/releases"
+REPO = "johannesscheibe/xuanpad-x3"
 USB = Path("/Volumes/SANDISK")
 
 
@@ -22,9 +23,21 @@ def output(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def check_apk(apk, code):
+def version(tag):
+    match = re.fullmatch(r"v(0|[1-9][0-9]{0,3})[.](0|[1-9][0-9]{0,2})[.](0|[1-9][0-9]{0,2})", tag)
+    if not match:
+        raise SystemExit("Expected vMAJOR.MINOR.PATCH")
+    major, minor, patch = map(int, match.groups())
+    code = major * 1_000_000 + minor * 1000 + patch
+    if not 5000 <= code <= 2_100_000_000:
+        raise SystemExit("Version outside supported range")
+    return code, tag[1:]
+
+
+def check_apk(apk, tag):
+    code, name = version(tag)
     info = output(TOOLS / "aapt", "dump", "badging", apk)
-    if not info.startswith(f"package: name='de.lokal.plus' versionCode='{code}' versionName='0.{code}' "):
+    if not info.startswith(f"package: name='de.lokal.plus' versionCode='{code}' versionName='{name}' "):
         raise SystemExit("Unexpected package or version.")
     report = output(TOOLS / "apksigner", "verify", "--print-certs", apk)
     pins = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$", report, re.M)
@@ -51,61 +64,59 @@ def disk():
     return info["ParentWholeDisk"]
 
 
+def verify_download(apk, tag, pin):
+    expected = apk.with_suffix(".apk.sha256").read_text().split()[0]
+    if hashlib.sha256(apk.read_bytes()).hexdigest() != expected:
+        raise SystemExit("APK checksum mismatch.")
+    if check_apk(apk, tag) != pin:
+        raise SystemExit("Signing certificate mismatch.")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--init", action="store_true", help="create the signing key once")
-    parser.add_argument("--build-only", action="store_true", help="skip USB delivery")
-    args = parser.parse_args()
     os.chdir(ROOT)
-    if args.init:
-        if args.build_only or STORE.exists() or output("git", "tag", "-l", "x3-v*"):
-            raise SystemExit("Initialization requires a new installation without release tags.")
+    if sys.argv[1:] == ["--init"]:
+        if STORE.exists():
+            raise SystemExit("Keystore already exists. Use --setup to register it.")
         STORE.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.umask(0o077)
         subprocess.run([JAVA / "bin/keytool", "-genkeypair", "-alias", "x3", "-storetype",
                         "PKCS12", "-keystore", STORE, "-keyalg", "RSA", "-keysize", "3072",
                         "-validity", "15000", "-dname", "CN=X3 Plus"], check=True)
-        print("Back up the keystore and password separately before releasing.")
+        print("Back up the keystore and password separately before --setup.")
         return
-
-    if output("git", "status", "--porcelain"):
-        raise SystemExit("Commit changes before releasing.")
-    device = None if args.build_only else disk()
-    tags = output("git", "tag", "--list", "x3-v0.*", "--sort=-version:refname").splitlines()
-    last = tags[0] if tags else None
-    previous = int(last.split(".")[-1]) if last else 4
-    pin = output("git", "tag", "-l", last, "--format=%(contents:subject)") if last else None
-    if last:
-        subprocess.run(["git", "merge-base", "--is-ancestor", last, "HEAD"], check=True)
-    same = last and output("git", "rev-list", "-1", last) == output("git", "rev-parse", "HEAD")
-    code = previous if same else previous + 1
-    tag = f"x3-v0.{code}"
-    ARCHIVE.mkdir(parents=True, exist_ok=True)
-    apk = ARCHIVE / f"X3-Plus-0.{code}.apk"
-    if same and apk.exists():
-        if check_apk(apk, code) != pin:
-            raise SystemExit("Archived APK certificate mismatch.")
-    else:
+    if sys.argv[1:] == ["--setup"]:
         if not STORE.is_file():
-            raise SystemExit("Missing keystore. Restore your backup or use --init for first setup.")
-        with tempfile.TemporaryDirectory(dir=ARCHIVE) as temp:
-            path = Path(temp)
-            subprocess.run(["bash", "tools/build.sh", "plus", "--unsigned", path, str(code)], check=True)
-            signed = path / "signed.apk"
-            subprocess.run([TOOLS / "apksigner", "sign", "--ks", STORE, "--ks-key-alias",
-                            "x3", "--out", signed, path / "aligned.apk"], check=True)
-            fingerprint = check_apk(signed, code)
-            if last and fingerprint != pin:
-                raise SystemExit("Signing certificate changed. Release stopped.")
-            if not same:
-                subprocess.run(["git", "tag", "-a", tag, "-m", fingerprint], check=True)
-            signed.replace(apk)
-    print(apk)
-    if device:
+            raise SystemExit("Restore your backup or use --init for first setup.")
+        cert = subprocess.check_output([JAVA / "bin/keytool", "-exportcert", "-keystore",
+                                        STORE, "-alias", "x3"])
+        pin = hashlib.sha256(cert).hexdigest()
+        pinfile = ROOT / "local/x3-certificate.sha256"
+        if pinfile.exists() and pinfile.read_text().strip() != pin:
+            raise SystemExit("Local certificate mismatch.")
+        pinfile.write_text(pin + "\n")
+        subprocess.run(["gh", "variable", "set", "X3_CERT_SHA256", "-R", REPO, "--body", pin], check=True)
+        subprocess.run(["bash", "-o", "pipefail", "-c",
+                        'base64 < "$1" | gh secret set X3_KEYSTORE_BASE64 -R "$2"',
+                        "setup", STORE, REPO], check=True)
+        print("Enter the same keystore password for GitHub when prompted.", flush=True)
+        subprocess.run(["gh", "secret", "set", "X3_STORE_PASSWORD", "-R", REPO], check=True)
+        return
+    if sys.argv[1:]:
+        raise SystemExit("Usage: python3 x3/release.py [--init | --setup]")
+    device = disk()
+    pin = (ROOT / "local/x3-certificate.sha256").read_text().strip()
+    tag = output("gh", "release", "view", "-R", REPO, "--json", "tagName", "--jq", ".tagName")
+    version(tag)
+    with tempfile.TemporaryDirectory() as temp:
+        apk = Path(temp) / "X3-Plus.apk"
+        subprocess.run(["gh", "release", "download", tag, "-R", REPO, "--dir", temp,
+                        "--pattern", "X3-Plus.apk", "--pattern", "X3-Plus.apk.sha256"], check=True)
+        verify_download(apk, tag, pin)
         if disk() != device:
             raise SystemExit("USB device changed.")
         install_file(apk, USB)
-        subprocess.run(["diskutil", "eject", device], check=True)
+    subprocess.run(["diskutil", "eject", device], check=True)
+    print("X3 Plus", tag, "verified and copied.")
 
 
 if __name__ == "__main__":

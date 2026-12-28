@@ -46,7 +46,7 @@ done
 "$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$classes" "${sources[@]}"
 link_args=(-I "$platform" --manifest "$manifest" -o "$out/unsigned.apk")
 if [[ "$1" == plus && "${2:-}" == --unsigned ]]; then
-  link_args+=(--replace-version --version-code "$4" --version-name "0.$4")
+  link_args+=(--replace-version --version-code "$4" --version-name "${5:?version name required}")
 fi
 if [[ -d "$res" ]]; then
   "$build_tools/aapt2" compile --dir "$res" -o "$out/resources.zip"

@@ -31,10 +31,11 @@ The firmware still handles Home. X3 Plus listens for the Home signal and
 brings itself forward while its activity is alive. Keep the stock launcher
 enabled. See the [device tests and recovery steps](docs/home.md).
 
-For updates, follow the [local release guide](docs/releases.md).
-Run `python3 x3/release.py --init` once, then `python3 x3/release.py`
-to sign, verify and deliver the APK to SANDISK. Keep the signing key
-and a backup outside this repository. Release tags are local until pushed.
+[GitHub Actions](.github/workflows/x3.yml) tests and builds X3 Plus on
+main and pull requests. A version tag such as `v0.5.0` triggers signing
+and publication in the private repository. Follow the [release guide](docs/releases.md)
+to set up signing. Run `python3 x3/release.py` to verify the latest release,
+copy it to SANDISK and eject the stick.
 
 Build the separate startup picker with
 `bash tools/build.sh bootmenu`. Before uninstalling the active startup app,
