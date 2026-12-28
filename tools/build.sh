@@ -11,7 +11,8 @@ case "${1:-}" in
   diagnostics) name=BeamerCheck-USB; min_sdk=23 ;;
   apk-export) name=BeamerCheck-Backup; min_sdk=23 ;;
   hardware) name=BeamerCheck-Hardware; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware}" >&2; exit 2 ;;
+  home) name=X3-Home; min_sdk=28 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
@@ -23,7 +24,12 @@ for file in "$src"/*.java; do
 done
 
 "$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$out/classes" "${sources[@]}"
-"$build_tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" -o "$out/unsigned.apk"
+link_args=(-I "$platform" --manifest "$src/AndroidManifest.xml" -o "$out/unsigned.apk")
+if [[ -d "$src/res" ]]; then
+  "$build_tools/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
+  link_args+=("$out/resources.zip")
+fi
+"$build_tools/aapt2" link "${link_args[@]}"
 "$build_tools/d8" --min-api "$min_sdk" --lib "$platform" --output "$out" "$out/classes"/de/lokal/*/*.class
 zip -jq "$out/unsigned.apk" "$out/classes.dex"
 "$JAVA_HOME/bin/java" \
