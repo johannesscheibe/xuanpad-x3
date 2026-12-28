@@ -30,6 +30,30 @@ with its own privileges, services, updates and radios. Keep the stock
 remote for source selection, focus and geometry. No X3 evidence establishes
 HDMI-CEC control, automatic HDMI selection or an internal HDMI header.
 
+### Before buying parts
+
+Use an existing HDMI source and cable with the closed X3 offline. Show a
+local grid with labeled corners and fine text, then a clip with sound.
+Leave source-side geometry correction off. Record the video mode and
+compare sharpness and geometry with the same grid on stock USB playback.
+
+1. Start the source first, then cold-start the X3. Select HDMI with the
+   stock remote. Check audio, all four corners, manual focus and autofocus.
+   Apply an obvious keystone adjustment and check the grid itself.
+2. Return to Home, play from USB and return to HDMI by remote. Record
+   whether focus and correction persist or can be restored offline.
+3. Shut down normally and let cooling finish. Cold-start the X3 with the
+   source off. Start the source after Home appears. Repeat with the source
+   already playing. Record automatic return, required key presses and
+   whether video and sound recover after source sleep and wake.
+
+Drop the stock HDMI path if a known-good source and cable at a supported
+mode cannot restore stable video and sound offline, or if focus or required
+geometry cannot be recovered by remote. Stop on abnormal cooling. Manual
+HDMI selection passes the remote-only goal but rules out unattended startup.
+If removing stock Android is mandatory, skip this design. A pass here says
+nothing about CM4 USB compatibility or internal thermal margins.
+
 ### Parts for one player
 
 | Item | Purpose | EUR |
@@ -48,9 +72,16 @@ extra cable add an estimated EUR 20–40 if the socket must stay available.
 This excludes custom mounting and all replacement optics electronics.
 Without a panel match, a price for a complete controller swap would be speculative.
 
-The [carrier specification](https://www.waveshare.com/catalog/product/view/id/4843/s/cm4-nano-b/category/351/)
-shows that the USB switch selects eMMC programming over USB-C or normal
-operation with one USB-A port. The microSD socket is for Lite modules only.
+For the [Waveshare CM4-NANO-B, SKU 21726](https://www.waveshare.com/cm4-nano-b.htm),
+the switch in OFF routes USB to the single Type-A port and allows eMMC
+boot. ON routes USB data to Type-C for programming. The microSD socket is
+for Lite modules only. With OFF and Linux in host mode, eMMC playback
+software can use a media stick and HID receiver together through the hub.
+This follows from the port routing. Waveshare does not certify this device
+combination. Without the hub there is only one socket for two peripherals.
+Verify both devices appear in `lsusb -t` after cold boot. Play from the
+stick while seeking and pausing by remote. Reject this hub and peripheral
+combination if either device resets, disappears or misses repeated commands.
 Prepare Linux and Kodi on eMMC, enable USB host mode and start Kodi locally
 without network services. Use a separate IR receiver in sight of the remote.
 Test for conflicting X3 key codes. No setup computer should be needed
@@ -67,7 +98,7 @@ during USB access and during sustained decoding on the external supply.
 Check for undervoltage and throttling. Shut Linux down before removing power.
 The projector remote does not establish a shutdown sequence for the player.
 
-The stacked boards occupy at least 55 × 40 mm in plan. Check actual stack
+The carrier measures 56 × 41 mm in plan. Check actual stack
 height with cooling, cable bends, mounting clearance, IR visibility and
 access for removable media. The [photos](x3.md) show wires along the seam
 and a ribbon behind the trim. Neither area is confirmed free. An internal
