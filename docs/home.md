@@ -80,20 +80,24 @@ Der tatsächliche Wert und der Weg der Fernbedienung sind ungeprüft.
 
 Für den Gerätestart liest `goBootApp()` separat `persist.sys.boot.application`.
 In der gesicherten Hersteller-App öffnet `Sys_Parameter.onClick` die
-`com.smart.setting.ejian.BootStartActivity`. Eine Auswahl kann diese
-Einstellung ändern. Suche nach „Start-App“ oder „App beim Starten“.
-Prüfe zuerst die bisherige Auswahl und den Rückweg. Ob das Gerät den
-Menüpunkt zeigt und X3 Launcher anbietet, ist offen.
+`com.smart.setting.ejian.BootStartActivity`. Die Auswahl gilt für den Gerätestart.
 
-## X3 Startmenü
+## X3 Startmenü und Autostart am Gerät
 
-Auf dem getesteten X3 war die Start-App im sichtbaren Menü nicht zu finden.
-Die Herstelleraktivität fragt Apps mit MAIN und LAUNCHER ab. X3 Launcher
-hat diesen Eintrag. Ob der Hersteller die Liste weiter filtert, ist offen.
+Im normalen Einstellungsmenü fehlte die Start-App. Die separate App
+`build/bootmenu/X3-Startmenue.apk` (Build mit `bash tools/build.sh bootmenu`)
+öffnete über „Start-App auswählen …“ die Herstellerliste „Start Up“.
+Ursprünglich war „Default Launcher“ markiert. Dort lässt sich die Auswahl
+wieder ändern. Ein Neustart nach dem Zurückstellen wurde noch nicht getestet.
 
-Mit `bash tools/build.sh bootmenu` entsteht `build/bootmenu/X3-Startmenue.apk`.
-Installiere die App zusätzlich und öffne „X3 Startmenü“. Bestätige
-„Start-App auswählen …“ einmal. Fotografiere die Liste oder Fehlermeldung.
-Im Herstellermenü kann OK die Einstellung sofort ändern. Verlasse die
-Liste zunächst mit Zurück. Die Start-App betrifft den Gerätestart.
-Die Belegung der Home-Taste muss separat geprüft werden.
+Nach Auswahl von „X3 Launcher“ erschien beim Einschalten zunächst das
+XuanPad-Startbild, dann eine längere Ladeanzeige und direkt X3 Launcher.
+Das Herstellermenü war bis zum Druck auf die Home-Taste nicht zu sehen.
+Dauer und Ursache der Ladephase sind ungeklärt.
+
+In `DefaultActivity.onCreate()` unterscheidet der Bootwizard den ersten
+Aufruf über `sys.boot.first.enter_system` von späteren Aufrufen. Im Zweig
+für eine konfigurierte Start-App ruft er später nur dann `goBootApp()`
+auf, wenn `ro.sys.bootapp.support_home` aktiv ist (Vorgabe false).
+Sonst folgt `goHome()`. Das passt zum Test. Der tatsächliche Wert und
+der Weg des Tastendrucks sind nicht gemessen.
