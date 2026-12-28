@@ -30,6 +30,90 @@ The heat sink hides the chip marking. Treat V352F as the working assumption.
   build lists. Poplar uses Hi3798CV200. This check covers one upstream
   release. Individual drivers or private vendor trees may exist.
 
+## Stock Android 9 with a device policy controller
+
+**Decision: skip enrollment on this unit.** No reviewed X3 source documents
+a supported enrollment path in its current state. A device policy controller
+(DPC) with the device owner role could select Home and restrict apps while
+keeping the stock kernel and drivers. Installing an APK or activating a
+legacy device administrator does not grant that role. A work profile would
+leave the main user's launcher and apps outside its control.
+
+The [observed settings](x3.md#hardware-and-android) describe different
+scopes. `device_provisioned=0` is device-wide. `user_setup_complete=1`
+reports completed setup for the queried user. Android 9's policy service
+[records completion per user](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-9.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#L9469-L9492).
+In the usual non-split user model, [regular device owner enrollment](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-9.0.0_r1/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java#L10191-L10213)
+requires the system user and rejects completed setup. If the measured user
+is that user and stock follows AOSP, enrollment is already closed. The
+reports do not establish the user model or OEM changes. The global zero
+does not reopen setup. Leave both settings alone.
+
+### Official routes without ADB
+
+[Android Enterprise enrollment methods](https://developers.google.com/android/work/requirements/fully-managed-device)
+cover the following options on Android 9. These are first-setup routes.
+None is confirmed for the X3.
+
+| Route | Evidence needed before considering it |
+|---|---|
+| OEM setup wizard with a bundled DPC | Documented fully managed setup for this build, an approved DPC and a working local enrollment flow |
+| QR code | Setup wizard with QR enrollment and a usable camera and scanner. An autofocus sensor alone proves neither. Check whether setup downloads the DPC or scanner. |
+| NFC | NFC hardware, enabled provisioning receiver and a compatible provisioning sender |
+| DPC identifier such as `afw#` plus a registered name | Google setup and download support for that management provider. A local APK name will not work. |
+| Zero-touch | Eligible device registered by a participating reseller, assigned management configuration and online setup |
+
+Reject paths requiring reset, new network access or an external management
+account for the offline milestone. A Google package in the inventory does
+not prove enrollment support.
+
+### Read-only screening
+
+Use existing records or an already available diagnostic screen only. Keep
+missing entries unknown. No app, provisioning intent or setup wizard needs
+to run for this review.
+
+1. Look for [FEATURE_DEVICE_ADMIN](https://developer.android.com/reference/android/app/admin/DevicePolicyManager)
+   (`android.software.device_admin`) and an enabled system handler for
+   `ACTION_PROVISION_MANAGED_DEVICE`, normally ManagedProvisioning.
+   The managed-users feature concerns profiles and does not establish
+   device owner support. Confirm the user model and any existing owner.
+2. If existing diagnostics expose it, record the Android 9
+   [isProvisioningAllowed](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-9.0.0_r1/core/java/android/app/admin/DevicePolicyManager.java#L7514-L7531)
+   result for that action and caller. Stop on false, an existing device
+   owner, a conflicting profile owner, a missing feature or missing handler.
+   True only passes the framework check. Require an OEM-supported entry
+   point and a trusted DPC with offline operation and local policy removal.
+3. Check the OEM's required-app list. [Managed provisioning](https://source.android.com/docs/devices/admin/provision)
+   can disable non-required apps before the DPC applies its first policy.
+   Stop if remote input, settings, source selection, cooling or light-source
+   protection could disappear. Require evidence that thermal protection
+   survives a DPC or launcher failure. Policy removal and ending device
+   ownership are separate operations. Do not assume reset-free removal.
+
+The reports lack these checks. Enrollment itself is unsuitable as a probe.
+
+### What policy could achieve
+
+- [Persistent Home](https://developer.android.com/work/dpc/dedicated-devices/cookbook)
+  uses `addPersistentPreferredActivity` for MAIN, HOME and DEFAULT with
+  an eligible local launcher. It controls matching implicit intents. OEM
+  boot code or a remote button that opens an explicit component can bypass
+  that selection. Keep the stock launcher available and provide a local
+  action to clear the preference with `clearPackagePersistentPreferredActivities`.
+- [Package suspension on Android 9](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-9.0.0_r1/core/java/android/app/admin/DevicePolicyManager.java#L5066-L5092)
+  blocks activity launches and suppresses notifications and dialogs.
+  `setPackagesSuspended` returns the packages it could not change. Check
+  each result. Suspension gives no guarantee that services or traffic stop.
+  `setApplicationHidden` makes a package unavailable to the user while
+  retaining its data. It can break dependent apps. Neither policy provides
+  network isolation for the [shared system UID](apks.md#findings).
+- A lock task allowlist limits navigation. It could also strand the user
+  outside projector settings. Prefer Home selection alone for a future
+  prototype. Verify cold boot, remote Home, settings, USB, HDMI, focus,
+  keystone, cooling and local undo before any app restriction. Keep radios
+  offline separately. The OEM retains boot, firmware and driver control.
+
 ## Who made the board?
 
 The label identifies Shenzhen Youyoule as the projector manufacturer.
