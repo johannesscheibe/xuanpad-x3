@@ -76,7 +76,7 @@ Weitere Kandidaten waren `com.launcher/.MainActivity`,
 `de.lokal.x3launcher/.Home` und `com.android.tv.settings/.system.FallbackHome`.
 Der Bootwizard deklariert HOME mit Priorität 1. Seine Methode
 `goHome()` liest `ro.sys.force.launcher` und startet eine Komponente direkt.
-Der tatsächliche Wert und der Weg der Fernbedienung sind ungeprüft.
+Am X3 zeigte die Mess-App dafür `com.launcher/.MainActivity` an.
 
 Für den Gerätestart liest `goBootApp()` separat `persist.sys.boot.application`.
 In der gesicherten Hersteller-App öffnet `Sys_Parameter.onClick` die
@@ -99,8 +99,8 @@ In `DefaultActivity.onCreate()` unterscheidet der Bootwizard den ersten
 Aufruf über `sys.boot.first.enter_system` von späteren Aufrufen. Im Zweig
 für eine konfigurierte Start-App ruft er später nur dann `goBootApp()`
 auf, wenn `ro.sys.bootapp.support_home` aktiv ist (Vorgabe false).
-Sonst folgt `goHome()`. Das passt zum Test. Der tatsächliche Wert und
-der Weg des Tastendrucks sind nicht gemessen.
+Sonst folgt `goHome()`. Der Wert von `ro.sys.bootapp.support_home` blieb
+unbekannt. Der Weg des Tastendrucks ist ungeprüft.
 
 ## Startzeit messen
 
@@ -122,3 +122,16 @@ Nach dem ersten Zeichnen fragt die App über getprop ausschließlich
 `ro.sys.bootapp.support_home` und `ro.sys.force.launcher` ab. „Unbekannt“
 kann einen fehlenden oder unlesbaren Wert bedeuten. Die Abfrage ändert
 keine Einstellungen und erfasst keinen Tastendruck.
+
+## Erste Messung mit X3 Startzeit (IMG_1480)
+
+Manuell gemessen waren es rund 40 Sekunden. Beim Start des App-Prozesses
+zeigte die Systemuhr bereits 36,67 Sekunden Laufzeit. Bis `onCreate`
+vergingen weitere 243 ms und bis zum ersten `onDraw` noch 161 ms.
+Damit begann das Zeichnen nach 404 ms im Prozess und rund 37,07 Sekunden
+Systemlaufzeit. Die Messung betrifft die separate Mess-App. Die Differenz
+zur Stoppuhr lässt sich keiner einzelnen Startphase zuordnen.
+
+`ro.sys.force.launcher` zeigte auf `com.launcher/.MainActivity`.
+Das passt zur Rückkehr ins Originalmenü bei Home. Die Anzeige „unbekannt“
+für `ro.sys.bootapp.support_home` belegt keinen expliziten Wert `false`.
