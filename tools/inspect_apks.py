@@ -35,12 +35,72 @@ def manifest_tags(data):
             attrs = {}
             for i in range(count):
                 key, raw, value = struct.unpack_from("<II4xI", data, base + first + i * stride + 4)
-                if raw != 0xffffffff:
+                if data[base + first + i * stride + 15] == 18:
+                    attrs[strings[key]] = "true" if value else "false"
+                elif raw != 0xffffffff:
                     attrs[strings[key]] = strings[raw]
                 elif data[base + first + i * stride + 15] == 3:
                     attrs[strings[key]] = strings[value]
+                else:
+                    attrs[strings[key]] = "unresolved"
             yield strings[name], attrs
+        if kind == 0x103:
+            yield "/" + strings[struct.unpack_from("<I", data, offset + header + 4)[0]], {}
         offset += size
+
+
+hardware = re.compile(r"keystone|autofocus|focusmotor|motorfocus|projector|hdmiin|hdmi_in|fancontrol|fanspeed|thermal|cooling|temperature|trapezoid|setfocusstep", re.I)
+
+
+def entry_points(tags):
+    activity = None
+    fields = None
+    app = next(a for t, a in tags if t == "application")
+    for tag, attrs in tags:
+        if tag in ("activity", "activity-alias"):
+            activity = attrs
+            if hardware.search(attrs["name"]):
+                print(" hardware activity", attrs["name"], attrs.get("exported", "default"),
+                      attrs.get("permission", app.get("permission", "-")))
+        elif tag in ("uses-library", "uses-native-library"):
+            print(" dependency", attrs["name"])
+        elif tag in ("/activity", "/activity-alias"):
+            activity = None
+        elif tag == "intent-filter":
+            fields = []
+        elif fields is not None and tag in ("action", "category", "data"):
+            fields.extend(attrs[k] for k in ("name", "mimeType", "scheme") if k in attrs)
+        elif tag == "/intent-filter" and activity is not None:
+            if ("android.intent.action.MAIN" in fields or "android.intent.action.VIEW" in fields
+                    or any(hardware.search(f) or "SETTINGS" in f for f in fields)):
+                print(" entry", activity["name"], activity.get("targetActivity", "-"),
+                      app.get("enabled", "true"), activity.get("enabled", "true"),
+                      activity.get("exported", "implicit"),
+                      activity.get("permission", app.get("permission", "-")), *fields)
+        if tag == "/intent-filter":
+            fields = None
+
+
+def hardware_methods(data):
+    count, offset = struct.unpack_from("<II", data, 56)
+    strings = []
+    for pos, in struct.iter_unpack("<I", data[offset:offset + 4 * count]):
+        while data[pos] & 128:
+            pos += 1
+        strings.append(data[pos + 1:data.index(0, pos + 1)].decode("utf8", "replace"))
+    for value in strings:
+        if re.fullmatch(r"lib[\w.-]+\.so", value):
+            print(" library string", value)
+    count, offset = struct.unpack_from("<II", data, 64)
+    types = [strings[i] for i, in struct.iter_unpack("<I", data[offset:offset + 4 * count])]
+    count, offset = struct.unpack_from("<II", data, 88)
+    methods = {}
+    for owner, _, name in struct.iter_unpack("<HHI", data[offset:offset + 8 * count]):
+        cls, method = types[owner], strings[name]
+        if method == "loadLibrary" or hardware.search(method) or (hardware.search(cls) and re.match("get|set|start|stop|native|adjust|init", method)):
+            methods.setdefault(cls, set()).add(method)
+    for cls, names in methods.items():
+        print(" method", cls, *sorted(names))
 
 
 terms = """yunyiyun.com ottclub.com analyourtraffic.top weatherokye.com hit-twj21
@@ -67,13 +127,22 @@ for row in rows:
         if filename.split("-split-")[0].removesuffix(".apk") != package:
             raise ValueError("Manifest mismatch")
         packages.add(package)
+        inspect = package.startswith(("com.smart.", "com.hisilicon.", "com.launcher", "com.android.tv.settings"))
+        if inspect:
+            print("package", package)
+            entry_points(tags)
+            print(" libraries", *sorted({n.split("/")[-1] for n in apk.namelist()
+                                         if n.startswith("lib/") and n.endswith(".so")}))
         hits = set()
         classes = set()
         references = set()
         for item in apk.infolist():
             if not re.fullmatch(r"classes\d*\.dex|lib/[^/]+/[^/]+\.so|resources\.arsc", item.filename):
                 continue
-            data = apk.read(item).lower()
+            data = apk.read(item)
+            if inspect and item.filename.endswith(".dex"):
+                hardware_methods(data)
+            data = data.lower()
             if item.filename.endswith(".dex"):
                 references.update(name for name in targets if name != package and name.encode() in data)
             if item.filename.endswith(".dex") and package.startswith(("com.smart.", "com.launcher", "com.hisilicon.", "com.define.", "com.google.android.core.")):

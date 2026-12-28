@@ -47,38 +47,110 @@ intents and native calls can escape this check. Keep package trials
 The MQTT service in remote.control tells us nothing about whether the
 handheld remote works without it.
 
-## Minimum prototype
+## Public entry points on Android 9
 
-Build one Android 9 activity with a directional pad menu, visible focus,
-OK to open and Back to return. Restore focus to the selected item on
-return. Use a normal app identity, no INTERNET permission, no boot
-receiver and no background service. Include a regular app entry and a
-separate [Home intent filter](https://developer.android.com/reference/android/content/Intent#CATEGORY_HOME)
-with MAIN, HOME and DEFAULT. Leave the existing default in place initially.
+Run `bash tools/vm-inspect.sh apks`. Under each package, an `entry` row
+lists the activity, alias target, application and component enabled flags,
+export status, permission and fields from one intent filter. A dash means
+absent. The following activities are enabled in the manifest and have no
+declared application or activity permission. On this Android version,
+[activities with filters](https://developer.android.com/guide/topics/manifest/activity-element#exported)
+default to exported. Only the video entry below explicitly sets it to true.
+Package state, checks inside the activity and actual behavior remain unknown.
 
-- **USB media** opens the stock file browser. Check
-  `com.hisilicon.explorer` for a public TV or regular app entry through
-  [PackageManager](https://developer.android.com/reference/android/content/pm/PackageManager#getLeanbackLaunchIntentForPackage(java.lang.String)).
-  Let the browser open the file in the installed player. The export
-  includes `com.hisilicon.android.videoplayer`, `com.hisilicon.android.music`
-  and `com.hisilicon.higallery`. Test with a known playable USB clip.
-- **Projector settings** opens the public entry of `com.smart.setting`
-  if available. Use the vendor menus for focus and keystone. Check the
-  remote shortcut independently while playing video.
-- **HDMI** uses the remote's source menu if available. Add a direct tile
-  only after confirming a public source picker. Test a live signal and
-  the return to Android. The two check names do not establish port count.
-- **System settings** opens Android settings for Home selection and
-  recovery. Verify a route independent of the prototype before changing
-  defaults. If a target is missing or refuses launch, stay in the menu
-  and show the tested remote route. Omit unavailable shortcuts.
+| Task | Package / activity | Filter to resolve within that package |
+|---|---|---|
+| Projector menu | `com.smart.setting/.Sys_Main` | MAIN + LAUNCHER |
+| USB browser | `com.hisilicon.explorer/.activity.MainExplorerActivity` | MAIN + LEANBACK_LAUNCHER or MAIN + LAUNCHER |
+| Play video | `com.hisilicon.android.videoplayer/.activity.TransitActivity` | VIEW + DEFAULT, content URI, video/* |
+| Play audio | `com.hisilicon.android.music/.TransitActivity` | VIEW + DEFAULT, content URI, audio/* |
+| Android settings | `com.android.tv.settings/.MainSettings` | android.settings.SETTINGS + DEFAULT |
+| Possible source menu | `com.smart.mware/.dialog.SignActivity` | project.action.source + DEFAULT |
 
-No public entry above has been confirmed on this build. If only the
-original Home can reach an essential control, keep it as default and
-use the prototype as a media app. Leave motor commands, geometry writes,
-power sequencing and fan control to the installed system.
+Use the [normal launcher entry](https://developer.android.com/reference/android/content/pm/PackageManager#getLaunchIntentForPackage(java.lang.String))
+for Sys_Main and the browser. MAIN filters here lack DEFAULT, so a plain
+implicit start can miss them. For playback, grant temporary read access
+to a specific local content URI and supply its concrete MIME type.
+The video player's separate VideoActivity declares
+`com.hisilicon.android.videoplayer.PLAY_PERMISSION`. Use TransitActivity.
+The source action is vendor-specific. Its filter gives no documented
+extras or guarantee of an HDMI selector. Prefer the stock source key.
 
-## Acceptance and rollback
+**Home recovery is unproven.** The stock com.launcher.MainActivity
+declares MAIN, HOME and DEFAULT. In com.android.tv.settings both
+android.settings.HOME_SETTINGS and MANAGE_DEFAULT_APPS_SETTINGS lead to
+EmptyStubActivity. A successful lookup alone cannot establish that the
+owner can change Home. Do not rely on that route for rollback.
+
+## Hardware evidence
+
+The scanner reads the [DEX method_ids table](https://source.android.com/docs/core/runtime/dex-format)
+in each selected DEX. It records class and method names, including
+references to external code. It does not distinguish definitions from
+calls, establish execution order or show which process owns a device.
+
+- **Cooling.** dmg, mware and setting each reference getFanSpeed and
+  setFanSpeed on com.hisilicon.android.tvapi.CusEx and its impl.CusExImpl
+  counterpart. dmg also references autotest.check.FanspeedCheck. The
+  earlier fancontrol search missed these names. A shared TV API could
+  explain all three matches. None proves a feedback loop, temperature
+  limit or independent shutdown. Keep all three packages enabled.
+  Do not test fan writes or suspend services.
+- **Focus.** setting's hi.setting.Api includes getAutofocusEnable and
+  getBootAutofocusEnable with matching setters. dmg's util.Api also
+  includes the autofocus pair. These names suggest policy switches.
+  They do not identify a motor driver or a command to focus on demand.
+- **Keystone.** setting contains ManualKeystoneActivity.setKeyStone,
+  ManualKeystoneActivity1.adjustTrapezoidLevel and
+  util.KeyStoneManager.resetKeyStone. Its hi.setting.Api also names
+  getAutoTrapezoidEnable. Use the main menu for manual and automatic
+  adjustment. Method names are no public Android contract.
+- **HDMI.** dmg contains util.ShortcutKey.handleKeycodeHdmiIn and
+  util.DisplayMangerStaticValues.setHDMI_IN alongside the two test
+  classes. This supports testing the remote first. Neither input count
+  nor a public port selection API follows from these identifiers.
+
+## Libraries outside the apps
+
+The extended scan covers 20 packages matching com.hisilicon.*, com.smart.*,
+com.launcher or com.android.tv.settings. None contains a lib/ entry ending
+in .so. No complete DEX string matched the scanner's libNAME.so pattern.
+System.loadLibrary appears in dmg, mware and setting. The loaded names
+and native implementations remain unknown. Code can pass a short name
+or load a library from the system image.
+
+Under com.hisilicon, bootwizard, tv.service, tvsetting and tvui declare
+com.hisilicon.android, com.hisilicon.dtv and com.hisilicon.android.tvapi.
+rmservice lists the first two. These manifest dependencies identify
+shared libraries, without establishing whether each is mandatory or
+contains native code. Copying APKs alone would leave those dependencies
+unaccounted for.
+
+## Minimum test without a new launcher
+
+After approval, use the assembled unit offline. Leave Home unchanged.
+Start the stock explorer from the app list, select a known USB clip,
+play it and return. Open the projector menu, check each existing focus
+and keystone mode, then switch to a live HDMI source and back. Record
+which activities the user can actually reach. This verifies the user
+route only.
+
+If an ordinary intent tester is already available, resolve the table
+entries from its own app identity and compare the returned components.
+Launch only the normal menus and local media with the remote available.
+Record missing handlers, permission denials, blank screens and successful
+returns separately. Without such a caller, third-party access stays
+unverified. Do not change defaults to perform this test.
+
+## Optional prototype and rollback
+
+Use one ordinary Android 9 activity with directional navigation and visible
+focus. OK opens an entry and Back returns to the selected item. Keep the
+menu usable when an entry is missing or denied. Request no network access
+and add no boot receiver or background service. Only after verifying an
+independent recovery route, test a separate MAIN, HOME, DEFAULT filter.
+Keep power, fan, motor and geometry control in the stock software.
+
 
 | Function on the local Home | Evidence level | Pass condition against stock offline baseline |
 |---|---|---|
@@ -91,7 +163,7 @@ power sequencing and fan control to the installed system.
 These are proposed tests. Matching fan behavior cannot establish thermal
 safety or identify the controller. An untested function stays unknown.
 
-The decisive test is a reversible Home selection on the assembled unit.
+Test Home selection separately on the assembled unit.
 After the stock baseline passes, verify that normal local installation,
 uninstallation and default selection are available. Test the menu as an
 app offline. Try Home once if the chooser permits it. Then select it as
