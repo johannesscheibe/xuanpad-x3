@@ -12,9 +12,10 @@ case "${1:-}" in
   apk-export) name=BeamerCheck-Backup; min_sdk=23 ;;
   hardware) name=BeamerCheck-Hardware; min_sdk=28 ;;
   home) name=X3-Home; min_sdk=28 ;;
+  bootmenu) name=X3-Startmenue; min_sdk=28 ;;
   homecheck) name=X3-Homecheck; min_sdk=28 ;;
   launcher) name=X3-Launcher; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck}" >&2; exit 2 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
