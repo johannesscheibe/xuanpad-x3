@@ -21,6 +21,7 @@ esac
 
 src="$root/tools/$1"
 manifest="$src/AndroidManifest.xml"
+res="$src/res"
 sources=()
 if [[ "$1" == timing ]]; then sources+=("$src/TimingActivity.java"); fi
 if [[ "$1" == launcher || "$1" == timing ]]; then src="$root/tools/home"; fi
@@ -32,8 +33,8 @@ done
 
 "$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$out/classes" "${sources[@]}"
 link_args=(-I "$platform" --manifest "$manifest" -o "$out/unsigned.apk")
-if [[ -d "$src/res" ]]; then
-  "$build_tools/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
+if [[ -d "$res" ]]; then
+  "$build_tools/aapt2" compile --dir "$res" -o "$out/resources.zip"
   link_args+=("$out/resources.zip")
 fi
 "$build_tools/aapt2" link "${link_args[@]}"
