@@ -60,7 +60,7 @@ neben X3 Home. Lass den Hersteller-Launcher aktiviert.
    Prüfe anschließend die Home-Taste. Der Test setzt keinen Standard.
 
 Beim ersten Test öffnete die Home-Taste ohne Auswahl die Herstelleroberfläche.
-Ob Android X3 Launcher dabei als Kandidaten erkannte, ist offen.
+X3 Homecheck zeigte X3 Launcher als Kandidaten an.
 
 Baue mit `bash tools/build.sh homecheck` die separate Prüf-App
 `build/homecheck/X3-Homecheck.apk`. Lass X3 Launcher installiert und
@@ -68,3 +68,19 @@ prüfe, ob die Schaltfläche „Aus Home-Auswahl entfernen“ zeigt. Lass
 sie in diesem Zustand. Öffne X3 Homecheck und fotografiere die Anzeige.
 Die App fragt das HOME-Ziel und die verfügbaren Kandidaten ab. Sie kann
 nicht erkennen, ob die Fernbedienung diesen Android-Aufruf verwendet.
+
+## Ergebnis von X3 Homecheck
+
+Android wählte `com.hisilicon.bootwizard/.DefaultActivity` für HOME.
+Weitere Kandidaten waren `com.launcher/.MainActivity`,
+`de.lokal.x3launcher/.Home` und `com.android.tv.settings/.system.FallbackHome`.
+Der Bootwizard deklariert HOME mit Priorität 1. Seine Methode
+`goHome()` liest `ro.sys.force.launcher` und startet eine Komponente direkt.
+Der tatsächliche Wert und der Weg der Fernbedienung sind ungeprüft.
+
+Für den Gerätestart liest `goBootApp()` separat `persist.sys.boot.application`.
+In der gesicherten Hersteller-App öffnet `Sys_Parameter.onClick` die
+`com.smart.setting.ejian.BootStartActivity`. Eine Auswahl kann diese
+Einstellung ändern. Suche nach „Start-App“ oder „App beim Starten“.
+Prüfe zuerst die bisherige Auswahl und den Rückweg. Ob das Gerät den
+Menüpunkt zeigt und X3 Launcher anbietet, ist offen.
