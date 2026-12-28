@@ -164,3 +164,18 @@ und verwendete Taste beim ersten Versuch sind offen. Die Quellenauswahl ruft üb
 `ProjectionUtil.selectSource()` und `startAtv()` die separate Aktivität
 `com.hisilicon.tvui.MainActivity` auf. Ob X3 Plus beim Verlassen von HDMI
 das Home-Signal erhält, ist offen.
+
+## X3 Plus 0.3
+
+0.3 zeigt alle Funktionen auf einem Bildschirm. Links stehen USB und HDMI,
+rechts Bildeinstellungen und Geräteoptionen. Die Auswahl erscheint als helle
+Fläche mit dunkler Schrift. Die Zeile unten erklärt die gewählte Funktion
+und zeigt Fehlermeldungen an.
+
+„Bild & Start“ entfällt. Projektoreinstellungen, Trapezkorrektur, Bildmodus,
+Start-App und Originalmenü sind direkt wählbar. OK auf „Home-Taste“ wechselt
+zwischen 100 ms, 450 ms und „Aus“. Die Auswahl bleibt gespeichert. Nach einem
+Update durch Deinstallation gilt wieder die Vorgabe 100 ms.
+
+Am Gerät noch zu prüfen sind die Lesbarkeit auf der Wand, die Navigation
+mit der Fernbedienung, alle neun Ziele und die Home-Rückkehr.
