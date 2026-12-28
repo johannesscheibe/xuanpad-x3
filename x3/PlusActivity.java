@@ -20,6 +20,8 @@ import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,22 +29,26 @@ public class PlusActivity extends Activity {
     private static final String SELECTED = "selected";
     private static final String USE_ORIGINAL = "Nutze das Originalmenü.";
 
-    private static final int INK = Color.parseColor("#04222A");
-    private static final int PANEL = Color.parseColor("#0F4C5A");
-    private static final int LIGHT = Color.parseColor("#F7FCFA");
-    private static final int MIST = Color.parseColor("#C3DEDF");
-    private static final int YELLOW = Color.parseColor("#FFD23F");
-    private static final int ERROR = Color.parseColor("#FFB9A8");
+    private static final int INK = Color.parseColor("#06182B");
+    private static final int LIGHT = Color.parseColor("#F8FCFF");
+    private static final int YELLOW = Color.parseColor("#FFDB66");
+    private static final int BLUE = Color.parseColor("#1F62B0");
+    private static final int BLUE_SOFT = Color.parseColor("#2A5590");
+    private static final int BLUE_GLOW = Color.parseColor("#A9D3FF");
+    private static final int TEAL = Color.parseColor("#0C7A72");
+    private static final int TEAL_SOFT = Color.parseColor("#13665F");
+    private static final int TEAL_GLOW = Color.parseColor("#9CEBDA");
 
     private float unit;
     private int selected;
     private int entryCount;
+    private TextView heading;
     private TextView help;
-    private LinearLayout homeEntry;
-    private TextView homeValue;
+    private View homeEntry;
+    private TextView homeLabel;
     private int delay;
     private final Handler handler = new Handler();
-    private final Runnable returnHome = () -> launch("X3 Plus", new Intent(this, PlusActivity.class)
+    private final Runnable returnHome = () -> launch(new Intent(this, PlusActivity.class)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), USE_ORIGINAL);
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -59,65 +65,71 @@ public class PlusActivity extends Activity {
         DisplayMetrics screen = getResources().getDisplayMetrics();
         unit = Math.min(screen.widthPixels / 1280f, screen.heightPixels / 720f);
 
-        LinearLayout sources = column();
-        LinearLayout usb = source(sources, "USB", "Dateien vom Stick",
-            "Öffnet Videos und andere Dateien vom USB-Stick.",
-            () -> openApp("USB", "com.hisilicon.explorer"));
-        gap(sources, 20);
-        LinearLayout hdmi = source(sources, "HDMI", "Quelle wählen",
-            "Öffnet die Quellenauswahl für angeschlossene Geräte.",
-            () -> launch("HDMI", new Intent("project.action.source").setPackage("com.smart.mware"),
-                "Nutze die Quellentaste."));
-
-        LinearLayout options = column();
-        LinearLayout firstImage = option(options, "Projektoreinstellungen",
-            "Öffnet Fokus und Trapezkorrektur.",
-            () -> openApp("Projektoreinstellungen", "com.smart.setting"));
-        option(options, "Trapezkorrektur", "Richtet ein schräges Bild gerade aus.",
-            () -> openSetting("Trapezkorrektur", "project.setting.action.MANUAL_CORRECTION"));
-        option(options, "Bildmodus", "Öffnet die Auswahl der Bildmodi.",
-            () -> openSetting("Bildmodus", "project.setting.action.picture_mode"));
-        gap(options, 20);
-        homeEntry = option(options, "Home-Taste", "", this::nextDelay);
-        homeValue = text("", 32, YELLOW, "sans-serif-medium");
-        homeEntry.addView(homeValue);
-        option(options, "Start-App", "Legt fest, welche App nach dem Einschalten erscheint.",
-            () -> openSetting("Start-App", "com.smart.setting.ejian.BootStartActivity"));
-        option(options, "Apps verwalten", "Zeigt installierte Apps. Dort kannst du sie auch entfernen.",
-            () -> launch("Apps verwalten",
-                new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), USE_ORIGINAL));
-        option(options, "Originalmenü", "Öffnet das Menü des Herstellers.",
-            () -> launch("Originalmenü", new Intent(Intent.ACTION_MAIN)
+        LinearLayout device = column();
+        View usb = source(device, "USB", "USB-Medien", "Öffnet Videos und andere Dateien vom Stick.",
+            image("usb", BLUE_GLOW, BLUE),
+            new FrameLayout.LayoutParams(px(340), px(280), Gravity.END | Gravity.BOTTOM),
+            BLUE, () -> openApp("com.hisilicon.explorer"));
+        LinearLayout deviceRow = row(device);
+        homeLabel = label("");
+        homeEntry = option(deviceRow, homeLabel, "Home-Taste", "", "home_key",
+            BLUE_SOFT, BLUE_GLOW, BLUE, this::nextDelay);
+        option(deviceRow, label("Start-App"), "Start-App",
+            "Legt fest, welche App nach dem Einschalten erscheint.", "start_app",
+            BLUE_SOFT, BLUE_GLOW, BLUE,
+            () -> openSetting("com.smart.setting.ejian.BootStartActivity"));
+        option(deviceRow, label("Apps"), "Apps verwalten",
+            "Zeigt installierte Apps. Dort kannst du sie auch entfernen.", "apps",
+            BLUE_SOFT, BLUE_GLOW, BLUE,
+            () -> launch(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), USE_ORIGINAL));
+        option(deviceRow, label("Original"), "Originalmenü", "Öffnet das Menü des Herstellers.", "original",
+            BLUE_SOFT, BLUE_GLOW, BLUE,
+            () -> launch(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .setClassName("com.launcher", "com.launcher.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 "Stelle die Home-Taste auf Aus und drücke Home."));
 
-        usb.setNextFocusRightId(firstImage.getId());
-        hdmi.setNextFocusRightId(homeEntry.getId());
+        LinearLayout picture = column();
+        FrameLayout.LayoutParams portParams = new FrameLayout.LayoutParams(
+            px(300), px(150), Gravity.END | Gravity.TOP);
+        portParams.setMargins(0, px(28), px(28), 0);
+        View hdmi = source(picture, "HDMI", "HDMI und Quellen", "Öffnet die Auswahl für angeschlossene Geräte.",
+            image("hdmi", TEAL_GLOW, TEAL), portParams,
+            TEAL, () -> launch(new Intent("project.action.source").setPackage("com.smart.mware"),
+                "Nutze die Quellentaste."));
+        LinearLayout pictureRow = row(picture);
+        View projector = option(pictureRow, label("Projektor"), "Projektoreinstellungen",
+            "Öffnet Fokus und Trapezkorrektur.", "projector",
+            TEAL_SOFT, TEAL_GLOW, TEAL, () -> openApp("com.smart.setting"));
+        option(pictureRow, label("Trapez"), "Trapezkorrektur",
+            "Richtet ein schräges Bild gerade aus.", "keystone",
+            TEAL_SOFT, TEAL_GLOW, TEAL,
+            () -> openSetting("project.setting.action.MANUAL_CORRECTION"));
+        option(pictureRow, label("Bildmodus"), "Bildmodus",
+            "Öffnet die Auswahl der Bildmodi.", "picture_mode",
+            TEAL_SOFT, TEAL_GLOW, TEAL,
+            () -> openSetting("project.setting.action.picture_mode"));
+
+        usb.setNextFocusDownId(homeEntry.getId());
+        hdmi.setNextFocusDownId(projector.getId());
 
         LinearLayout main = new LinearLayout(this);
-        main.addView(sources, new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.MATCH_PARENT, 5));
-        LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.MATCH_PARENT, 6);
-        optionParams.leftMargin = px(28);
-        main.addView(options, optionParams);
-
-        help = text("", 30, MIST, "sans-serif-medium");
-        help.setGravity(Gravity.CENTER_VERTICAL);
-        help.setMaxLines(2);
-        help.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, px(80));
-        helpParams.topMargin = px(16);
-        helpParams.leftMargin = px(32);
+        main.setClipChildren(false);
+        main.addView(device, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.MATCH_PARENT, 672));
+        LinearLayout.LayoutParams pictureParams = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.MATCH_PARENT, 500);
+        pictureParams.leftMargin = px(28);
+        main.addView(picture, pictureParams);
 
         LinearLayout root = column();
-        root.setPadding(px(48), px(40), px(48), px(28));
+        root.setClipToPadding(false);
+        root.setPadding(px(40), px(28), px(40), px(36));
+        root.addView(header(), new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, px(128)));
         root.addView(main, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        root.addView(help, helpParams);
         setContentView(root);
 
         setDelay(getPreferences(MODE_PRIVATE).getInt("delay", 100));
@@ -134,63 +146,107 @@ public class PlusActivity extends Activity {
         state.putInt(SELECTED, selected);
     }
 
-    private LinearLayout source(LinearLayout parent, String name, String detail,
-                                String description, Runnable action) {
-        LinearLayout tile = entry(parent, PANEL, description, action);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text(name, 128, LIGHT, "sans-serif-black");
+    private View header() {
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        heading = text("", 50, "sans-serif-black");
+        heading.setIncludeFontPadding(false);
+        titleRow.addView(heading, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(px(44), px(44));
+        markParams.rightMargin = px(12);
+        titleRow.addView(image("mark", LIGHT, LIGHT), markParams);
+        titleRow.addView(text("X3 Plus", 32, "sans-serif-medium"));
+
+        help = text("", 30, "sans-serif-medium");
+        help.setGravity(Gravity.CENTER_VERTICAL);
+        help.setSingleLine();
+        help.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        LinearLayout header = column();
+        header.addView(titleRow);
+        header.addView(help, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, px(46)));
+        return header;
+    }
+
+    private View source(LinearLayout parent, String label, String name, String description,
+                        ImageView illustration, FrameLayout.LayoutParams illustrationParams,
+                        int fill, Runnable action) {
+        FrameLayout tile = new FrameLayout(this);
+        tile.addView(illustration, illustrationParams);
+        TextView title = text(label, 100, "sans-serif-black");
         title.setIncludeFontPadding(false);
-        tile.addView(title);
-        tile.addView(text(detail, 34, MIST, "sans-serif-medium"));
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.START | Gravity.BOTTOM);
+        titleParams.setMargins(px(28), 0, 0, px(12));
+        tile.addView(title, titleParams);
+        entry(tile, name, description, fill, 24, 1.02f, action);
+        parent.addView(tile, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 8));
         return tile;
     }
 
-    private LinearLayout option(LinearLayout parent, String name, String description, Runnable action) {
-        LinearLayout row = entry(parent, Color.TRANSPARENT, description, action);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(text(name, 36, LIGHT, "sans-serif-medium"),
-            new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        return row;
+    private View option(LinearLayout parent, TextView label, String name, String description,
+                        String icon, int fill, int glow, int focusedIcon, Runnable action) {
+        LinearLayout tile = column();
+        tile.setGravity(Gravity.CENTER);
+        tile.addView(image(icon, glow, focusedIcon), new LinearLayout.LayoutParams(px(84), px(84)));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = px(14);
+        tile.addView(label, labelParams);
+        entry(tile, name, description, fill, 18, 1.06f, action);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+        if (parent.getChildCount() > 0) params.leftMargin = px(12);
+        parent.addView(tile, params);
+        return tile;
     }
 
-    private LinearLayout entry(LinearLayout parent, int fill, String description, Runnable action) {
-        LinearLayout entry = new LinearLayout(this);
-        entry.setId(++entryCount);
-        entry.setTag(description);
-        entry.setPadding(px(32), 0, px(32), 0);
-        entry.setBackground(background(fill));
-        entry.setFocusable(true);
-        entry.setOnFocusChangeListener((view, focused) -> {
+    private void entry(View tile, String name, String description, int fill, int radius,
+                       float focusedScale, Runnable action) {
+        tile.setId(++entryCount);
+        tile.setContentDescription(name);
+        tile.setTag(description);
+        tile.setBackground(background(fill, radius));
+        tile.setFocusable(true);
+        tile.setOnFocusChangeListener((view, focused) -> {
             if (focused) {
                 selected = view.getId();
                 showHelp();
             }
+            float scale = focused ? focusedScale : 1;
+            view.animate().scaleX(scale).scaleY(scale).setDuration(120);
         });
-        entry.setOnClickListener(view -> {
+        tile.setOnClickListener(view -> {
             selected = view.getId();
             action.run();
         });
-        parent.addView(entry, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        return entry;
     }
 
     private void showHelp() {
-        help.setTextColor(MIST);
-        help.setText((String) findViewById(selected).getTag());
+        View entry = findViewById(selected);
+        heading.setText(entry.getContentDescription());
+        help.setText((String) entry.getTag());
+        help.setTextColor(LIGHT);
+        help.setBackground(null);
+        help.setPadding(0, 0, 0, 0);
     }
 
     private void showError(String message) {
-        help.setTextColor(ERROR);
         help.setText(message);
+        help.setTextColor(INK);
+        help.setBackground(slab(YELLOW, 10));
+        help.setPadding(px(16), 0, px(16), 0);
     }
 
-    private void openSetting(String name, String action) {
-        launch(name, new Intent(action).setPackage("com.smart.setting"), USE_ORIGINAL);
+    private void openSetting(String action) {
+        launch(new Intent(action).setPackage("com.smart.setting"), USE_ORIGINAL);
     }
 
-    private void openApp(String name, String packageName) {
+    private void openApp(String packageName) {
         PackageManager packages = getPackageManager();
         Intent intent = packages.getLaunchIntentForPackage(packageName);
         if (intent == null) intent = packages.getLeanbackLaunchIntentForPackage(packageName);
@@ -198,28 +254,28 @@ public class PlusActivity extends Activity {
             showError(missingReason(packageName));
             return;
         }
-        launch(name, intent, USE_ORIGINAL);
+        launch(intent, USE_ORIGINAL);
     }
 
     private String missingReason(String packageName) {
         try {
             boolean enabled = getPackageManager().getApplicationInfo(packageName, 0).enabled;
-            return "Die App " + packageName + (enabled
+            return packageName + (enabled
                 ? " hat keinen Startbildschirm."
-                : " ist deaktiviert. Aktiviere sie unter Apps verwalten.");
+                : " ist deaktiviert. Aktiviere die App unter Apps.");
         } catch (PackageManager.NameNotFoundException e) {
-            return "Die App " + packageName + " ist nicht installiert.";
+            return packageName + " ist nicht installiert.";
         }
     }
 
-    private void launch(String name, Intent intent, String recovery) {
+    private void launch(Intent intent, String recovery) {
         try {
             startActivity(intent);
             showHelp();
         } catch (ActivityNotFoundException e) {
-            showError(name + " fehlt auf diesem Gerät. " + recovery);
+            showError("Das Menü fehlt auf diesem Gerät. " + recovery);
         } catch (SecurityException e) {
-            showError(name + " ist für X3 Plus gesperrt. " + recovery);
+            showError("Das Menü ist für X3 Plus gesperrt. " + recovery);
         }
     }
 
@@ -237,10 +293,10 @@ public class PlusActivity extends Activity {
             unregisterReceiver(receiver);
         }
         delay = next;
-        homeValue.setText(next == 0 ? "Aus" : next + " ms");
+        homeLabel.setText(next == 0 ? "Home aus" : "Home " + next);
         homeEntry.setTag(next == 0
-            ? "Home öffnet das Originalmenü. OK schaltet die Rückkehr zu X3 Plus ein."
-            : "Home führt nach " + next + " ms zu X3 Plus zurück. OK wechselt zu "
+            ? "Öffnet das Originalmenü. OK schaltet die Rückkehr zu X3 Plus ein."
+            : "Führt nach " + next + " ms zu X3 Plus zurück. OK wechselt zu "
                 + (next == 100 ? "450 ms." : "Aus."));
     }
 
@@ -253,37 +309,60 @@ public class PlusActivity extends Activity {
     private LinearLayout column() {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        column.setClipChildren(false);
         return column;
     }
 
-    private void gap(LinearLayout parent, int height) {
-        parent.addView(new View(this), new LinearLayout.LayoutParams(0, px(height)));
+    private LinearLayout row(LinearLayout parent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setClipChildren(false);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 5);
+        params.topMargin = px(20);
+        parent.addView(row, params);
+        return row;
     }
 
-    private TextView text(String value, int size, int color, String family) {
+    private TextView label(String value) {
+        return text(value, 29, "sans-serif-medium");
+    }
+
+    private TextView text(String value, int size, String family) {
         TextView view = new TextView(this);
         view.setDuplicateParentStateEnabled(true);
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * unit);
-        view.setTextColor(new ColorStateList(
-            new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
-            new int[]{INK, INK, color}));
+        view.setTextColor(focusColors(LIGHT, INK));
         view.setTypeface(Typeface.create(family, Typeface.NORMAL));
         return view;
     }
 
-    private Drawable background(int fill) {
+    private ImageView image(String name, int normal, int focused) {
+        ImageView view = new ImageView(this);
+        view.setDuplicateParentStateEnabled(true);
+        view.setImageResource(getResources().getIdentifier(name, "drawable", getPackageName()));
+        view.setImageTintList(focusColors(normal, focused));
+        return view;
+    }
+
+    private static ColorStateList focusColors(int normal, int focused) {
+        return new ColorStateList(
+            new int[][]{{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}},
+            new int[]{focused, focused, normal});
+    }
+
+    private Drawable background(int fill, int radius) {
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed}, slab(YELLOW));
-        states.addState(new int[]{android.R.attr.state_focused}, slab(LIGHT));
-        states.addState(new int[]{}, slab(fill));
+        states.addState(new int[]{android.R.attr.state_pressed}, slab(YELLOW, radius));
+        states.addState(new int[]{android.R.attr.state_focused}, slab(LIGHT, radius));
+        states.addState(new int[]{}, slab(fill, radius));
         return states;
     }
 
-    private GradientDrawable slab(int fill) {
+    private GradientDrawable slab(int fill, int radius) {
         GradientDrawable slab = new GradientDrawable();
         slab.setColor(fill);
-        slab.setCornerRadius(px(12));
+        slab.setCornerRadius(px(radius));
         return slab;
     }
 
