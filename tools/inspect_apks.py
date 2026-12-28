@@ -81,6 +81,83 @@ def entry_points(tags):
             fields = None
 
 
+def fan_calls(data, ids):
+    targets = {i for i, (_, name) in enumerate(ids) if name in ("getFanSpeed", "setFanSpeed")}
+    if not targets:
+        return
+
+    def uleb():
+        nonlocal pos
+        value = 0
+        for shift in range(0, 35, 7):
+            byte = data[pos]
+            pos += 1
+            value |= (byte & 127) << shift
+            if byte < 128:
+                return value
+        raise ValueError("Invalid DEX integer")
+
+    count, offset = struct.unpack_from("<II", data, 96)
+    bodies = 0
+    for entry in range(offset, offset + 32 * count, 32):
+        pos, = struct.unpack_from("<I", data, entry + 24)
+        if not pos:
+            continue
+        static, instance, direct, virtual = [uleb() for _ in range(4)]
+        for _ in range(2 * (static + instance)):
+            uleb()
+        for size in (direct, virtual):
+            index = 0
+            for _ in range(size):
+                index += uleb()
+                uleb()
+                code = uleb()
+                if index in targets:
+                    print(" fan definition", *ids[index])
+                if code:
+                    bodies += 1
+                    for target in invokes(data, code):
+                        if target in targets:
+                            print(" fan call", *ids[index], "->", *ids[target])
+    print(" scanned method bodies", bodies)
+
+
+def invokes(data, code):
+    # Instruction widths and payload layouts from https://source.android.com/docs/core/runtime/dalvik-bytecode
+    size, = struct.unpack_from("<I", data, code + 12)
+    start = code + 16
+    words = struct.unpack_from(f"<{size}H", data, start)
+    i = 0
+    while i < size:
+        word = words[i]
+        op = word & 255
+        if word == 0x100:
+            i += 4 + 2 * words[i + 1]
+        elif word == 0x200:
+            i += 2 + 4 * words[i + 1]
+        elif word == 0x300:
+            length = words[i + 2] | words[i + 3] << 16
+            i += 4 + (words[i + 1] * length + 1) // 2
+        elif 0x6e <= op <= 0x72 or 0x74 <= op <= 0x78:
+            yield words[i + 1]
+            i += 3
+        elif op == 0x18:
+            i += 5
+        elif op in (0xfa, 0xfb):
+            i += 4
+        elif op in (3, 6, 9, 0x14, 0x17, 0x1b, 0x24, 0x25, 0x26, 0x2a, 0x2b, 0x2c, 0xfc, 0xfd):
+            i += 3
+        elif (op in (2, 5, 8, 0x13, 0x15, 0x16, 0x19, 0x1a, 0x1c, 0x1f, 0x20, 0x22, 0x23, 0x29, 0xfe, 0xff)
+              or 0x2d <= op <= 0x3d or 0x44 <= op <= 0x6d or 0x90 <= op <= 0xaf or 0xd0 <= op <= 0xe2):
+            i += 2
+        elif op <= 0x28 or 0x7b <= op <= 0x8f or 0xb0 <= op <= 0xcf:
+            i += 1
+        else:
+            raise ValueError("Unexpected DEX opcode")
+    if i != size:
+        raise ValueError("Invalid instruction boundary")
+
+
 def hardware_methods(data):
     count, offset = struct.unpack_from("<II", data, 56)
     strings = []
@@ -95,10 +172,13 @@ def hardware_methods(data):
     types = [strings[i] for i, in struct.iter_unpack("<I", data[offset:offset + 4 * count])]
     count, offset = struct.unpack_from("<II", data, 88)
     methods = {}
+    ids = []
     for owner, _, name in struct.iter_unpack("<HHI", data[offset:offset + 8 * count]):
         cls, method = types[owner], strings[name]
+        ids.append((cls, method))
         if method == "loadLibrary" or hardware.search(method) or (hardware.search(cls) and re.match("get|set|start|stop|native|adjust|init", method)):
             methods.setdefault(cls, set()).add(method)
+    fan_calls(data, ids)
     for cls, names in methods.items():
         print(" method", cls, *sorted(names))
 

@@ -67,6 +67,13 @@ Package state, checks inside the activity and actual behavior remain unknown.
 | Android settings | `com.android.tv.settings/.MainSettings` | android.settings.SETTINGS + DEFAULT |
 | Possible source menu | `com.smart.mware/.dialog.SignActivity` | project.action.source + DEFAULT |
 
+For Sys_Main and MainExplorerActivity the guest reported `true true implicit -`.
+Both are activities, with the application and activity enabled, a launcher
+filter, no explicit export restriction and no required launch permission.
+The shared system UID of the target does not itself require the caller to
+share it. These are candidates for an ordinary app launch after unlock.
+Neither manifest establishes that the menu works offline.
+
 Use the [normal launcher entry](https://developer.android.com/reference/android/content/pm/PackageManager#getLaunchIntentForPackage(java.lang.String))
 for Sys_Main and the browser. MAIN filters here lack DEFAULT, so a plain
 implicit start can miss them. For playback, grant temporary read access
@@ -86,16 +93,38 @@ owner can change Home. Do not rely on that route for rollback.
 
 The scanner reads the [DEX method_ids table](https://source.android.com/docs/core/runtime/dex-format)
 in each selected DEX. It records class and method names, including
-references to external code. It does not distinguish definitions from
-calls, establish execution order or show which process owns a device.
+references to external code. For the two fan method names the scanner also decodes class definitions
+and walks [DEX instructions](https://source.android.com/docs/core/runtime/dalvik-bytecode)
+at instruction boundaries, skipping data payloads. It matches ordinary
+invoke and invoke-range targets by method index within each DEX.
 
-- **Cooling.** dmg, mware and setting each reference getFanSpeed and
-  setFanSpeed on com.hisilicon.android.tvapi.CusEx and its impl.CusExImpl
-  counterpart. dmg also references autotest.check.FanspeedCheck. The
-  earlier fancontrol search missed these names. A shared TV API could
-  explain all three matches. None proves a feedback loop, temperature
-  limit or independent shutdown. Keep all three packages enabled.
-  Do not test fan writes or suspend services.
+### Cooling
+
+All three packages define getFanSpeed and setFanSpeed on both
+com.hisilicon.android.tvapi.CusEx and com.hisilicon.android.tvapi.impl.CusExImpl.
+The earlier literal fancontrol search missed these names.
+
+| Package | Method bodies in DEX files containing the names | Direct reads | Direct writes |
+|---|---:|---:|---:|
+| com.smart.dmg | 5,290 | 3 | 0 |
+| com.smart.mware | 11,078 | 0 | 0 |
+| com.smart.setting | 21,549 | 0 | 0 |
+
+All three call sites target CusEx.getFanSpeed. The callers under
+`com.smart.dmg.autotest.check` are `FanPWMCheck.refrash`,
+`FanspeedCheck.check` and `FanspeedCheck.refrash` (DEX spelling).
+These are app-level self-test reads. The other two packages show only
+API definitions for these names. The counts measure static call sites,
+not how often the code runs.
+
+The scan cannot exclude reflection, native calls or other control paths.
+It establishes neither a cooling controller nor an independent thermal
+shutdown. Keep all three packages enabled. Do not test fan writes or
+suspend services. There is no evidence here that a local home screen
+needs to manage cooling.
+
+### Projection and input
+
 - **Focus.** setting's hi.setting.Api includes getAutofocusEnable and
   getBootAutofocusEnable with matching setters. dmg's util.Api also
   includes the autofocus pair. These names suggest policy switches.
@@ -158,7 +187,7 @@ Keep power, fan, motor and geometry control in the stock software.
 | HDMI input | Inferred from dmg identifiers | Select active input, see picture, hear audio and return with remote |
 | Focus | Inferred from graphics and settings strings | Repeat each working stock focus mode and check sharpness |
 | Keystone | Inferred from manual adjustment classes | Adjust a test grid, restore the original values and check after reboot |
-| Cooling | Unknown. No fancontrol match | Compare fan startup, sustained playback and shutdown under matched conditions. Stop on abnormal cooling |
+| Cooling | Unknown controller. Three self-test reads in dmg | Compare fan startup, sustained playback and shutdown under matched conditions. Stop on abnormal cooling |
 
 These are proposed tests. Matching fan behavior cannot establish thermal
 safety or identify the controller. An untested function stays unknown.
