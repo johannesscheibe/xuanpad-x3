@@ -91,7 +91,7 @@ Ursprünglich war „Default Launcher“ markiert. Dort lässt sich die Auswahl
 wieder ändern. Ein Neustart nach dem Zurückstellen wurde noch nicht getestet.
 
 Nach Auswahl von „X3 Launcher“ erschien beim Einschalten zunächst das
-XuanPad-Startbild, dann eine längere Ladeanzeige und direkt X3 Launcher.
+XuanPad-Startbild, dann ein animierter Kreis mit „Loading“ und direkt X3 Launcher.
 Das Herstellermenü war bis zum Druck auf die Home-Taste nicht zu sehen.
 Dauer und Ursache der Ladephase sind ungeklärt.
 
