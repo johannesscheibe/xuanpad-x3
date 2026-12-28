@@ -31,8 +31,12 @@ The firmware still handles Home. X3 Plus listens for the Home signal and
 brings itself forward while its activity is alive. Keep the stock launcher
 enabled. See the [device tests and recovery steps](docs/home.md).
 
-Build X3 Plus with `bash tools/build.sh plus`. The output is
-`build/plus/X3-Plus.apk`. Build the separate startup picker with
+For updates, follow the [local release guide](docs/releases.md).
+Run `python3 x3/release.py --init` once, then `python3 x3/release.py`
+to sign, verify and deliver the APK to SANDISK. Keep the signing key
+and a backup outside this repository. Release tags are local until pushed.
+
+Build the separate startup picker with
 `bash tools/build.sh bootmenu`. Before uninstalling the active startup app,
 use X3 Startmenü to select **Default Launcher**.
 
@@ -54,8 +58,9 @@ The output is under `build/`.
 
 The script uses the SDK and JDK under `local/toolchain/` by default. You can
 override these paths with `JAVA_HOME`, `ANDROID_PLATFORM_JAR`, and
-`ANDROID_BUILD_TOOLS`. Each build generates a temporary signing key in
-memory. Android requires uninstalling an earlier build before installing a
+`ANDROID_BUILD_TOOLS`. Development builds with `bash tools/build.sh plus` produce
+`build/plus/X3-Plus-dev.apk` using a temporary signing key. Keep these
+builds off the release device. Android requires uninstalling an earlier build before installing a
 new build signed with a different key.
 
 See [device notes](docs/x3.md) for the observed configuration, network findings,

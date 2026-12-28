@@ -29,6 +29,12 @@ case "$1" in
   launcher|timing) sources+=("$root/tools/home/HomeActivity.java") ;;
 esac
 out="$root/build/$1"
+if [[ "$1" == plus ]]; then
+  name=X3-Plus-dev
+  if [[ "${2:-}" == --unsigned ]]; then
+    out="${3:?output directory required}"
+  fi
+fi
 mkdir -p "$out"
 classes=$(mktemp -d "$out/classes.XXXXXX")
 trap 'rm -rf "$classes"' EXIT
@@ -39,6 +45,9 @@ done
 
 "$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$classes" "${sources[@]}"
 link_args=(-I "$platform" --manifest "$manifest" -o "$out/unsigned.apk")
+if [[ "$1" == plus && "${2:-}" == --unsigned ]]; then
+  link_args+=(--replace-version --version-code "$4" --version-name "0.$4")
+fi
 if [[ -d "$res" ]]; then
   "$build_tools/aapt2" compile --dir "$res" -o "$out/resources.zip"
   link_args+=("$out/resources.zip")
@@ -46,6 +55,10 @@ fi
 "$build_tools/aapt2" link "${link_args[@]}"
 "$build_tools/d8" --min-api "$min_sdk" --lib "$platform" --output "$out" "$classes"/de/lokal/*/*.class
 zip -jq "$out/unsigned.apk" "$out/classes.dex"
+if [[ "$1" == plus && "${2:-}" == --unsigned ]]; then
+  "$build_tools/zipalign" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
+  exit 0
+fi
 "$JAVA_HOME/bin/java" \
   --add-exports java.base/sun.security.tools.keytool=ALL-UNNAMED \
   --add-exports java.base/sun.security.x509=ALL-UNNAMED \
