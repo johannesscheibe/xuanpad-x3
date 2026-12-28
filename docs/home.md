@@ -135,3 +135,23 @@ zur Stoppuhr lässt sich keiner einzelnen Startphase zuordnen.
 `ro.sys.force.launcher` zeigte auf `com.launcher/.MainActivity`.
 Das passt zur Rückkehr ins Originalmenü bei Home. Die Anzeige „unbekannt“
 für `ro.sys.bootapp.support_home` belegt keinen expliziten Wert `false`.
+
+## X3 Plus auf dem Projektor testen
+
+`bash tools/build.sh plus` erzeugt `build/plus/X3-Plus.apk`. Installiere
+X3 Plus zusätzlich und öffne es im App-Menü. Der Autostart bleibt unverändert.
+Mit ↓ erreichst du Quellen, Bild und Start, App-Verwaltung und den Home-Test.
+Die Menüaufrufe stehen in den gesicherten APKs. Ob HDMI als Quelle erscheint
+und die Bildmenüs ohne weitere Parameter funktionieren, ist am Gerät zu prüfen.
+
+Wähle „Home testen“, öffne USB-Medien und drücke innerhalb von zwei Minuten
+Home. X3 Plus wartet einmalig auf CLOSE_SYSTEM_DIALOGS mit dem Grund
+`homekey`. Der Empfänger in UpgradeWindow der Hersteller-App com.smart.mware
+kennt diesen Grund. Das belegt keine Zustellung an Drittanbieter.
+
+Nach Empfang beendet X3 Plus den Test und versucht nach 450 ms, wieder
+in den Vordergrund zu kommen. Die Verzögerung soll dem Originalmenü Zeit
+zum Öffnen geben. Sie ist noch nicht am Gerät geprüft. Home bleibt bei der
+Firmware. Falls das Originalmenü bleibt, öffne X3 Plus manuell und prüfe
+die Meldung. Android kann den Prozess im Hintergrund beenden. Dann geht
+auch das Ergebnis verloren. „Test stoppen“ beendet das Warten vorzeitig.
