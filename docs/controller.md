@@ -20,7 +20,78 @@ the controller responsible for cooling. The absence of a fancontrol string
 leaves both hardware and software control possible. The [V1.158 package](firmware.md)
 yielded no usable board configuration. Its target remains uncertain.
 
-## Two video paths
+## First prototype using the stock HDMI input
+
+Test the Linux player outside the closed projector first. This tests the
+same video path as an internal player without changing the cooling system.
+It still needs an external computer during this test. Moving it inside
+would give the owner control of playback only. Stock Android still boots
+with its own privileges, services, updates and radios. Keep the stock
+remote for source selection, focus and geometry. No X3 evidence establishes
+HDMI-CEC control, automatic HDMI selection or an internal HDMI header.
+
+### Parts for one player
+
+| Item | Purpose | EUR |
+|---|---|---:|
+| [CM4002016 at Welectron](https://www.welectron.com/Raspberry-Pi-Compute-Module-CM4002016-16-GB-2-GB-RAM) | 2 GB RAM, 16 GB eMMC, no Wi-Fi or Bluetooth | 89.90 |
+| [Waveshare CM4-NANO-B at BerryBase](https://www.berrybase.de/nano-base-board-b-fuer-raspberry-pi-compute-module-4) | Carrier with mini HDMI and USB host | 24.90 |
+| External regulated 5 V USB-C supply rated for 3 A | Independent player power | 10–15 |
+| Mini HDMI to HDMI cable | Stock input | 5–10 |
+| USB 2.0 hub and USB infrared remote with HID receiver | Remote and existing media stick on one host port | 20–35 |
+| Insulating bench case with clearance for cooling | Protect the player | 10–20 |
+
+The first two prices are retail references. The rest are allowances.
+Budget EUR 159.80–194.80 before shipping, assuming an existing media stick,
+setup computer and USB data cable. An optional two-input HDMI switch and
+extra cable add an estimated EUR 20–40 if the socket must stay available.
+This excludes custom mounting and all replacement optics electronics.
+Without a panel match, a price for a complete controller swap would be speculative.
+
+The [carrier specification](https://www.waveshare.com/catalog/product/view/id/4843/s/cm4-nano-b/category/351/)
+shows that the USB switch selects eMMC programming over USB-C or normal
+operation with one USB-A port. The microSD socket is for Lite modules only.
+Prepare Linux and Kodi on eMMC, enable USB host mode and start Kodi locally
+without network services. Use a separate IR receiver in sight of the remote.
+Test for conflicting X3 key codes. No setup computer should be needed
+after provisioning.
+
+### Power and space
+
+The [CM4 datasheet, sections 5.2 and 5.3](https://pip-assets.raspberrypi.com/categories/634-raspberry-pi-compute-module-4/documents/RP-008168-DS-4-cm4-datasheet.pdf)
+gives typical currents of 0.4 A idle and 1.4 A operating. At 5 V that is
+2 W and 7 W for the module. A 15 W supply leaves 8 W at typical load for
+the carrier, USB devices and peaks. This is a planning allowance. Check
+the carrier and hub current limits separately. Measure peak draw at boot,
+during USB access and during sustained decoding on the external supply.
+Check for undervoltage and throttling. Shut Linux down before removing power.
+The projector remote does not establish a shutdown sequence for the player.
+
+The stacked boards occupy at least 55 × 40 mm in plan. Check actual stack
+height with cooling, cable bends, mounting clearance, IR visibility and
+access for removable media. The [photos](x3.md) show wires along the seam
+and a ribbon behind the trim. Neither area is confirmed free. An internal
+player would still need a route to the external HDMI socket and independent
+low-voltage power. No spare X3 current rating or thermal margin is documented.
+Do not assume the X3 USB port can supply the player. Keep it outside unless
+fit, unobstructed airflow, component temperature limits and safe shutdown
+can all be verified. Include the case where the X3 fan stops while Linux runs.
+
+### Acceptance tests on the assembled X3
+
+| Function | Status for stock HDMI with Linux | Decisive check |
+|---|---|---|
+| Local playback | Inferred | Cold boot offline, browse USB by remote, play H.264 with stereo audio, seek and shut down. |
+| HDMI input | Inferred from app identifiers | Record advertised modes, select a supported mode and repeat with each device starting first. Check audio and source retention after power cycling. |
+| Focus | Unknown on HDMI | Compare manual and automatic focus on the same fine grid from USB and HDMI. |
+| Keystone | Unknown on HDMI | Disable player transforms. Apply a visible manual correction on HDMI and check all four grid corners. Repeat with automatic correction, after switching sources and after reboot. |
+| Cooling | Original hardware retained, behavior unknown | Compare fan startup, sustained playback and shutdown with the stock baseline. Stop on abnormal cooling. This test cannot qualify an internal heat load. |
+
+If only the Android menus change shape, record HDMI correction as failed.
+If the X3 cannot correct HDMI, a Linux transform could cover local files
+only. An external HDMI source would bypass it. None of these tests has run.
+
+## Two video paths for replacing the mainboard
 
 1. **Digital View LS-1920-HDMI.** The [manufacturer](https://www.digitalview.com/controller-ls-1920-hdmi)
    lists one HDMI input, a scaler, selectable panel timings, single or dual
@@ -41,7 +112,7 @@ blanking, sync polarity, channel count, bit depth and bit mapping.
 shows why JEIDA and VESA can assign different bits to the same lanes.
 Check image orientation through the optics as well.
 
-## Standalone concept
+## Standalone concept with a replacement controller
 
 Use an internal [Compute Module 4](https://pip-assets.raspberrypi.com/categories/634-raspberry-pi-compute-module-4/documents/RP-008169-DS-8-cm4-product-brief.pdf)
 without wireless, with eMMC and a carrier for USB media, HDMI output and
@@ -61,6 +132,23 @@ Fit and compatibility with the original remote and speakers are unknown.
 
 These ratings apply to the proposed system. No row has been observed or
 documented for a replacement on this X3 board revision.
+
+## Focus and sensor identification
+
+No public part number found for this X3 revision ties the lens to a motor,
+camera, range sensor or tilt sensor. A focus command in an APK cannot
+distinguish them. Look for an assembly drawing or module markings that
+identify the motor and driver together. A DC motor needs direction and
+travel control. A stepper needs phase order, rated current and a position
+reference. Neither type is established here.
+
+The [ST VL53L1 datasheet](https://www.st.com/resource/en/datasheet/vl53l1.pdf)
+documents multizone distance measurement and projector keystone support.
+This is an example of a possible sensor, with no evidence of an X3 match.
+A distance-based design needs a calibrated distance-to-lens-position
+table. Automatic geometry also needs the screen plane relative to the lens.
+A single center distance cannot supply that plane. Retaining the stock
+optical controls avoids having to reproduce these calibrations.
 
 ## Light and cooling
 
