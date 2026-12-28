@@ -20,7 +20,9 @@ die Netzwerksperre.
 ## Test mit der Fernbedienung
 
 Am 28.12.2026 ließ sich X3 Home 0.1 auf dem X3 installieren. Beide
-Kacheln öffneten das jeweilige Menü. Ob die Videowiedergabe funktioniert
+Kacheln öffneten das jeweilige Menü. Zurück führte aus beiden Menüs zu
+X3 Home. Home öffnete die Herstelleroberfläche. Nach dem Neustart blieb
+X3 Home installiert und erreichbar. Ob die Videowiedergabe funktioniert
 und die Auswahl nach der Rückkehr erhalten bleibt, ist noch offen.
 
 | Aktion | Erwartung |
