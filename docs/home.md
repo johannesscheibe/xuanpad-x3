@@ -22,8 +22,8 @@ die Netzwerksperre.
 Am 28.12.2026 ließ sich X3 Home 0.1 auf dem X3 installieren. Beide
 Kacheln öffneten das jeweilige Menü. Zurück führte aus beiden Menüs zu
 X3 Home. Home öffnete die Herstelleroberfläche. Nach dem Neustart blieb
-X3 Home installiert und erreichbar. Ob die Videowiedergabe funktioniert
-und die Auswahl nach der Rückkehr erhalten bleibt, ist noch offen.
+X3 Home installiert und erreichbar. Das USB-Testvideo lief flüssig mit Ton.
+Pause, Spulen und Rückkehr zu X3 Home funktionierten.
 
 | Aktion | Erwartung |
 |---|---|
@@ -43,3 +43,18 @@ die Einträge im Manifest.
 Entferne bei Bedarf nur X3 Home über die Android-Appverwaltung.
 Das lokale Buildskript signiert jeden Build neu. Deinstalliere deshalb
 die vorige Version vor der Installation eines neuen Builds.
+
+## X3 Launcher separat testen
+
+Erstelle die APK mit `bash tools/build.sh launcher` und prüfe sie mit
+`bash tools/home/check.sh launcher`. Installiere `build/launcher/X3-Launcher.apk`
+neben X3 Home. Lass den Hersteller-Launcher aktiviert.
+
+1. Öffne X3 Launcher im App-Menü. Drücke Zurück. Falls das Originalmenü
+   nicht erscheint, beende den Test hier.
+2. Öffne X3 Launcher erneut. Drücke ↓ und bestätige „Zur Home-Auswahl hinzufügen“.
+3. Drücke Home. Falls Android fragt, wähle X3 Launcher nur einmal.
+   Der Hersteller kann die Home-Taste fest belegt haben.
+4. Öffne X3 Launcher bei Bedarf über das App-Menü. Mit ↓ und
+   „Aus Home-Auswahl entfernen“ schaltest du die Registrierung wieder aus.
+   Prüfe anschließend die Home-Taste. Der Test setzt keinen Standard.

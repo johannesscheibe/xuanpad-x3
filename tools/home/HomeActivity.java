@@ -3,6 +3,7 @@ package de.lokal.x3home;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -26,7 +27,8 @@ import android.widget.TextView;
 
 public class HomeActivity extends Activity {
     private static final String SELECTED = "selected";
-    private static final String HINT = "Links und rechts wählen, OK öffnet, Zurück beendet";
+    private ComponentName home;
+    private String hint = "Links und rechts wählen, OK öffnet, Zurück beendet";
     private static final float UNFOCUSED_SCALE = 0.95f;
 
     private static final int NIGHT = Color.parseColor("#101B2D");
@@ -52,7 +54,11 @@ public class HomeActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(NIGHT);
         root.setPadding(px(64), px(44), px(64), px(36));
-        root.addView(text("X3 Home", 36, ColorStateList.valueOf(TEXT), true));
+        if (getPackageName().equals("de.lokal.x3launcher")) {
+            home = new ComponentName(this, "de.lokal.x3launcher.Home");
+            hint = "Zurück öffnet das Originalmenü. Mit ↓ zur Home-Taste.";
+        }
+        root.addView(text(home == null ? "X3 Home" : "X3 Launcher", 36, ColorStateList.valueOf(TEXT), true));
 
         LinearLayout row = new LinearLayout(this);
         row.setBaselineAligned(false);
@@ -65,13 +71,53 @@ public class HomeActivity extends Activity {
         rowParams.setMargins(0, px(24), 0, px(24));
         root.addView(row, rowParams);
 
-        status = text(HINT, 26, ColorStateList.valueOf(MUTED), false);
+        status = text(hint, 26, ColorStateList.valueOf(MUTED), false);
         status.setMinHeight(px(72));
         status.setGravity(Gravity.CENTER_VERTICAL);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         root.addView(status);
+        if (home != null) {
+            android.widget.Button toggle = new android.widget.Button(this);
+            toggle.setAllCaps(false);
+            toggle.setText(toggleLabel());
+            toggle.setOnClickListener(v -> {
+                boolean enable = !homeEnabled();
+                getPackageManager().setComponentEnabledSetting(home,
+                    enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                           : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP);
+                toggle.setText(toggleLabel());
+                status.setTextColor(MUTED);
+                status.setText(enable ? "Home drücken und X3 Launcher nur einmal auswählen."
+                    : "X3 Launcher ist aus der Home-Auswahl entfernt.");
+            });
+            root.addView(toggle);
+        }
         setContentView(root);
         if (state != null) selected = state.getInt(SELECTED);
+    }
+
+    private boolean homeEnabled() {
+        return getPackageManager().getComponentEnabledSetting(home)
+            == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    private String toggleLabel() {
+        return homeEnabled() ? "Aus Home-Auswahl entfernen" : "Zur Home-Auswahl hinzufügen";
+    }
+
+    @Override public void onBackPressed() {
+        if (home == null) {
+            super.onBackPressed();
+            return;
+        }
+        try {
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .setClassName("com.launcher", "com.launcher.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            showError("Originalmenü nicht erreichbar", "Mit ↓ die Home-Auswahl prüfen.");
+        }
     }
 
     @Override protected void onResume() {
@@ -96,7 +142,7 @@ public class HomeActivity extends Activity {
         tile.setOnFocusChangeListener((view, focused) -> {
             if (focused) {
                 selected = index;
-                status.setText(HINT);
+                status.setText(hint);
                 status.setTextColor(MUTED);
             }
             float scale = focused ? 1 : UNFOCUSED_SCALE;
@@ -133,7 +179,7 @@ public class HomeActivity extends Activity {
                 return;
             }
             startActivity(intent);
-            status.setText(HINT);
+            status.setText(hint);
             status.setTextColor(MUTED);
         } catch (ActivityNotFoundException e) {
             showError(title, "Android findet den Startbildschirm der App " + packageName + " nicht.");

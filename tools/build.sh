@@ -12,10 +12,13 @@ case "${1:-}" in
   apk-export) name=BeamerCheck-Backup; min_sdk=23 ;;
   hardware) name=BeamerCheck-Hardware; min_sdk=28 ;;
   home) name=X3-Home; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home}" >&2; exit 2 ;;
+  launcher) name=X3-Launcher; min_sdk=28 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
+manifest="$src/AndroidManifest.xml"
+if [[ "$1" == launcher ]]; then src="$root/tools/home"; fi
 out="$root/build/$1"
 mkdir -p "$out/classes"
 sources=()
@@ -24,7 +27,7 @@ for file in "$src"/*.java; do
 done
 
 "$JAVA_HOME/bin/javac" --release 8 -cp "$platform" -d "$out/classes" "${sources[@]}"
-link_args=(-I "$platform" --manifest "$src/AndroidManifest.xml" -o "$out/unsigned.apk")
+link_args=(-I "$platform" --manifest "$manifest" -o "$out/unsigned.apk")
 if [[ -d "$src/res" ]]; then
   "$build_tools/aapt2" compile --dir "$src/res" -o "$out/resources.zip"
   link_args+=("$out/resources.zip")

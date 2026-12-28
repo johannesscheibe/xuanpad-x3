@@ -173,8 +173,8 @@ returns separately. Do not change defaults to perform this test.
 On 2026-12-28, [X3 Home 0.1](home.md) opened both the USB file manager
 and projector settings on the X3. This confirms third-party access to
 those two menus. Back returned from both menus to X3 Home. Home opened
-the stock launcher. X3 Home remained available after reboot. USB video
-playback remains unverified.
+the stock launcher. X3 Home remained available after reboot. USB video played smoothly with audio.
+Pause, seeking and returning to X3 Home worked.
 
 ## Optional prototype and rollback
 
