@@ -1,6 +1,6 @@
 # X3 Plus über GitHub Actions veröffentlichen
 
-Das private Repo baut bei Pushes auf main und Pull Requests eine unsignierte
+Das Repo baut bei Pushes auf main und Pull Requests eine unsignierte
 Testversion. Erst ein Tag wie `v0.5.0` startet die Signierung. GitHub Releases
 enthält die APK, ihre SHA-256-Prüfsumme und automatisch erzeugte Release Notes.
 

@@ -56,7 +56,7 @@ enabled. See the [device tests and recovery steps](docs/home.md).
 
 [GitHub Actions](.github/workflows/x3.yml) tests and builds X3 Plus on
 main and pull requests. A version tag such as `v0.5.0` triggers signing
-and publication in the private repository. Follow the [release guide](docs/releases.md)
+and publication as a GitHub Release. Follow the [release guide](docs/releases.md)
 to set up signing. Run `python3 x3/release.py` to verify the latest release,
 copy it to SANDISK and eject the stick.
 
