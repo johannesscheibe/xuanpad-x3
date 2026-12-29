@@ -3,8 +3,16 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths:
+      - 'x3/**'
+      - 'tools/build.sh'
+      - '.github/workflows/x3.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'x3/**'
+      - 'tools/build.sh'
+      - '.github/workflows/x3.yml'
 
 permissions:
   contents: read
