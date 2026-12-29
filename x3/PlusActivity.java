@@ -1,6 +1,8 @@
 package de.lokal.plus;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -13,6 +15,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
@@ -29,6 +32,10 @@ public class PlusActivity extends Activity {
     private static final String SELECTED = "selected";
     private static final String USE_ORIGINAL = "Nutze das Originalmenü.";
 
+    private static final int STORAGE_REQUEST = 1;
+    private static final int SOURCES_REQUEST = 2;
+    private static final int[] HOME_DELAYS = {100, 450, 0};
+
     private static final int INK = Color.parseColor("#06182B");
     private static final int LIGHT = Color.parseColor("#F8FCFF");
     private static final int YELLOW = Color.parseColor("#FFDB66");
@@ -44,8 +51,10 @@ public class PlusActivity extends Activity {
     private int entryCount;
     private TextView heading;
     private TextView help;
-    private View homeEntry;
-    private TextView homeLabel;
+    private AlertDialog progress;
+    private View updateEntry;
+    private boolean resumed;
+    private boolean checkingUpdate;
     private int delay;
     private final Handler handler = new Handler();
     private final Runnable returnHome = () -> launch(new Intent(this, PlusActivity.class)
@@ -71,24 +80,33 @@ public class PlusActivity extends Activity {
             new FrameLayout.LayoutParams(px(340), px(280), Gravity.END | Gravity.BOTTOM),
             BLUE, () -> openApp("com.hisilicon.explorer"));
         LinearLayout deviceRow = row(device);
-        homeLabel = label("");
-        homeEntry = option(deviceRow, homeLabel, "Home-Taste", "", "home_key",
-            BLUE_SOFT, BLUE_GLOW, BLUE, this::nextDelay);
+        View diagnostics = option(deviceRow, label("Diagnose"), "Diagnose",
+            "Zeigt USB, ADB und Systemdaten. Export auf USB möglich.", "diagnostics",
+            BLUE_SOFT, BLUE_GLOW, BLUE, this::readDiagnostics);
         option(deviceRow, label("Start-App"), "Start-App",
             "Legt fest, welche App nach dem Einschalten erscheint.", "start_app",
             BLUE_SOFT, BLUE_GLOW, BLUE,
             () -> openSetting("com.smart.setting.ejian.BootStartActivity"));
-        option(deviceRow, label("Apps"), "Apps verwalten",
-            "Zeigt installierte Apps. Dort kannst du sie auch entfernen.", "apps",
+        View apps = option(deviceRow, label("Apps"), "Apps verwalten",
+            "OK öffnet die App-Liste. OK halten für Herstellerdienste.", "apps",
             BLUE_SOFT, BLUE_GLOW, BLUE,
             () -> launch(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), USE_ORIGINAL));
-        option(deviceRow, label("Original"), "Originalmenü", "Öffnet das Menü des Herstellers.", "original",
+        apps.setOnLongClickListener(view -> {
+            showVendorApps();
+            return true;
+        });
+        View original = option(deviceRow, label("Original"), "Originalmenü",
+            "OK öffnet das Originalmenü. OK halten für die Home-Taste.", "original",
             BLUE_SOFT, BLUE_GLOW, BLUE,
             () -> launch(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME)
                 .setClassName("com.launcher", "com.launcher.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                "Stelle die Home-Taste auf Aus und drücke Home."));
+                "Halte OK auf Original, wähle Aus und drücke Home."));
+        original.setOnLongClickListener(view -> {
+            showHomeSettings();
+            return true;
+        });
 
         LinearLayout picture = column();
         FrameLayout.LayoutParams portParams = new FrameLayout.LayoutParams(
@@ -111,7 +129,8 @@ public class PlusActivity extends Activity {
             TEAL_SOFT, TEAL_GLOW, TEAL,
             () -> openSetting("project.setting.action.picture_mode"));
 
-        usb.setNextFocusDownId(homeEntry.getId());
+        usb.setNextFocusDownId(diagnostics.getId());
+        diagnostics.setNextFocusUpId(usb.getId());
         hdmi.setNextFocusDownId(projector.getId());
 
         LinearLayout main = new LinearLayout(this);
@@ -131,6 +150,9 @@ public class PlusActivity extends Activity {
         root.addView(main, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
+        usb.setNextFocusUpId(updateEntry.getId());
+        hdmi.setNextFocusUpId(updateEntry.getId());
+        updateEntry.setNextFocusDownId(hdmi.getId());
 
         setDelay(getPreferences(MODE_PRIVATE).getInt("delay", 100));
         selected = state == null ? usb.getId() : state.getInt(SELECTED);
@@ -138,7 +160,13 @@ public class PlusActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         findViewById(selected).requestFocusFromTouch();
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        super.onPause();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -149,6 +177,7 @@ public class PlusActivity extends Activity {
     private View header() {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setClipChildren(false);
         heading = text("", 50, "sans-serif-black");
         heading.setIncludeFontPadding(false);
         titleRow.addView(heading, new LinearLayout.LayoutParams(
@@ -157,6 +186,11 @@ public class PlusActivity extends Activity {
         markParams.rightMargin = px(12);
         titleRow.addView(image("mark", LIGHT, LIGHT), markParams);
         titleRow.addView(text("X3 Plus", 32, "sans-serif-medium"));
+        updateEntry = updateButton();
+        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, px(60));
+        updateParams.leftMargin = px(24);
+        titleRow.addView(updateEntry, updateParams);
 
         help = text("", 30, "sans-serif-medium");
         help.setGravity(Gravity.CENTER_VERTICAL);
@@ -168,6 +202,21 @@ public class PlusActivity extends Activity {
         header.addView(help, new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, px(46)));
         return header;
+    }
+
+    private View updateButton() {
+        LinearLayout button = new LinearLayout(this);
+        button.setGravity(Gravity.CENTER_VERTICAL);
+        button.setPadding(px(18), 0, px(20), 0);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(px(34), px(34));
+        iconParams.rightMargin = px(12);
+        button.addView(image("update", BLUE_GLOW, BLUE), iconParams);
+        button.addView(label("Update"));
+        entry(button, "X3 Plus aktualisieren",
+            "Installiert " + UsbUpdate.FILE_NAME + " vom USB-Stick. Aktuell ist Version "
+                + UsbUpdate.installed(this, 0).versionName + ".",
+            BLUE_SOFT, 18, 1.06f, this::startUpdate);
+        return button;
     }
 
     private View source(LinearLayout parent, String label, String name, String description,
@@ -242,6 +291,161 @@ public class PlusActivity extends Activity {
         help.setPadding(px(16), 0, px(16), 0);
     }
 
+    private void readDiagnostics() {
+        AlertDialog loading = new AlertDialog.Builder(this)
+            .setMessage("Lese Systemdaten …").show();
+        progress = loading;
+        new Thread(() -> {
+            Diagnostics report = new Diagnostics(getApplicationContext());
+            runOnUiThread(() -> {
+                if (!loading.isShowing()) return;
+                loading.dismiss();
+                if (resumed) showDiagnostics(report);
+            });
+        }).start();
+    }
+
+    private void showDiagnostics(Diagnostics report) {
+        String[] sections = {"USB und ADB", "Android-Einrichtung", "Systeminformationen",
+            "Bericht auf USB speichern"};
+        String[] pages = {report.usb, report.setup, report.system};
+        new AlertDialog.Builder(this)
+            .setTitle("Diagnose")
+            .setItems(sections, (dialog, index) -> {
+                if (index < pages.length) {
+                    showDiagnosticPage(report, sections[index], pages[index]);
+                } else {
+                    exportDiagnostics(report);
+                }
+            })
+            .setNegativeButton("Schließen", null)
+            .show();
+    }
+
+    private void showDiagnosticPage(Diagnostics report, String title, String message) {
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Zurück", (dialog, button) -> showDiagnostics(report))
+            .setOnCancelListener(dialog -> showDiagnostics(report))
+            .show();
+    }
+
+    private void exportDiagnostics(Diagnostics report) {
+        AlertDialog saving = new AlertDialog.Builder(this)
+            .setMessage("Speichere Bericht …").setCancelable(false).show();
+        progress = saving;
+        new Thread(() -> {
+            String result = report.export(getApplicationContext());
+            runOnUiThread(() -> {
+                if (!saving.isShowing()) return;
+                saving.dismiss();
+                if (resumed) showDiagnosticPage(report, "USB-Export", result);
+            });
+        }).start();
+    }
+
+    private void startUpdate() {
+        if (checkingUpdate) return;
+        if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, STORAGE_REQUEST);
+            return;
+        }
+        checkingUpdate = true;
+        showHelp();
+        help.setText("Prüfe " + UsbUpdate.FILE_NAME + " auf dem Stick …");
+        new Thread(() -> {
+            String error = null;
+            try {
+                UsbUpdate.prepare(this);
+            } catch (UsbUpdate.Rejected e) {
+                error = e.getMessage();
+            } catch (SecurityException e) {
+                error = "Zugriff verweigert. Öffne X3-Plus.apk im USB-Dateimanager.";
+            }
+            String result = error;
+            runOnUiThread(() -> finishUpdateCheck(result));
+        }).start();
+    }
+
+    private void finishUpdateCheck(String error) {
+        checkingUpdate = false;
+        boolean userMovedOn = !resumed || selected != updateEntry.getId();
+        if (userMovedOn) {
+            showHelp();
+        } else if (error != null) {
+            showError(error);
+        } else if (getPackageManager().canRequestPackageInstalls()) {
+            launch(new Intent(Intent.ACTION_INSTALL_PACKAGE)
+                .setDataAndType(UpdateProvider.APK, UpdateProvider.MIME_TYPE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                "Öffne " + UsbUpdate.FILE_NAME + " über USB.");
+        } else {
+            openSourceSettings();
+        }
+    }
+
+    private void openSourceSettings() {
+        Intent[] screens = {
+            new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.fromParts("package", getPackageName(), null)),
+            new Intent(Settings.ACTION_SECURITY_SETTINGS)
+        };
+        for (Intent screen : screens) {
+            try {
+                startActivityForResult(screen, SOURCES_REQUEST);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                continue;
+            }
+        }
+        showError("Erlaube X3 Plus in den Einstellungen „Unbekannte Quellen“.");
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request != STORAGE_REQUEST) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            startUpdate();
+        } else {
+            showError("Speicherzugriff fehlt. Erlaube ihn unter Apps bei X3 Plus.");
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (request != SOURCES_REQUEST) return;
+        if (getPackageManager().canRequestPackageInstalls()) {
+            startUpdate();
+        } else {
+            showError("Erlaube X3 Plus das Installieren und drücke erneut Update.");
+        }
+    }
+
+    private void showVendorApps() {
+        String[] packages = {"com.smart.adevice", "com.smart.remote.control"};
+        String[] labels = new String[packages.length];
+        for (int i = 0; i < packages.length; i++) {
+            String state;
+            try {
+                boolean enabled = getPackageManager().getApplicationInfo(packages[i], 0).enabled;
+                state = enabled ? "aktiviert" : "deaktiviert";
+            } catch (PackageManager.NameNotFoundException e) {
+                state = "nicht gefunden";
+            }
+            labels[i] = packages[i] + " · " + state;
+        }
+        new AlertDialog.Builder(this)
+            .setTitle("Herstellerdienste · App-Details öffnen")
+            .setItems(labels, (dialog, index) -> {
+                Uri uri = Uri.fromParts("package", packages[index], null);
+                launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri),
+                    "Öffne die App-Liste mit einem kurzen Druck auf OK.");
+            })
+            .setNegativeButton("Zurück", null)
+            .show();
+    }
+
     private void openSetting(String action) {
         launch(new Intent(action).setPackage("com.smart.setting"), USE_ORIGINAL);
     }
@@ -279,10 +483,17 @@ public class PlusActivity extends Activity {
         }
     }
 
-    private void nextDelay() {
-        setDelay(delay == 100 ? 450 : delay == 450 ? 0 : 100);
-        getPreferences(MODE_PRIVATE).edit().putInt("delay", delay).apply();
-        showHelp();
+    private void showHomeSettings() {
+        int checked = delay == 100 ? 0 : delay == 450 ? 1 : 2;
+        new AlertDialog.Builder(this)
+            .setTitle("Rückkehr zu X3 Plus per Home-Taste")
+            .setSingleChoiceItems(new String[]{"100 ms", "450 ms", "Aus"}, checked, (dialog, index) -> {
+                setDelay(HOME_DELAYS[index]);
+                getPreferences(MODE_PRIVATE).edit().putInt("delay", delay).apply();
+                dialog.dismiss();
+            })
+            .setNegativeButton("Zurück", null)
+            .show();
     }
 
     private void setDelay(int next) {
@@ -293,14 +504,10 @@ public class PlusActivity extends Activity {
             unregisterReceiver(receiver);
         }
         delay = next;
-        homeLabel.setText(next == 0 ? "Home aus" : "Home " + next);
-        homeEntry.setTag(next == 0
-            ? "Öffnet das Originalmenü. OK schaltet die Rückkehr zu X3 Plus ein."
-            : "Führt nach " + next + " ms zu X3 Plus zurück. OK wechselt zu "
-                + (next == 100 ? "450 ms." : "Aus."));
     }
 
     @Override protected void onDestroy() {
+        if (progress != null) progress.dismiss();
         handler.removeCallbacks(returnHome);
         if (delay > 0) unregisterReceiver(receiver);
         super.onDestroy();

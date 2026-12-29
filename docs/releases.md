@@ -54,3 +54,18 @@ Android eine Deinstallation verlangt, abbrechen und die Signatur prüfen.
 Beim ersten Update Home-Verzögerung und Start-App nach Neustart prüfen.
 
 Lokale Tests laufen mit `python3 -B -m unittest x3.test_release`.
+
+## Update über die Fernbedienung ab 0.6.0
+
+Für den Wechsel von 0.5.0 auf 0.6.0 öffne unter USB die Datei
+`X3-Plus.apk` und bestätige das Update. Lass X3 Plus installiert.
+
+Ab 0.6.0 drücke auf USB oder HDMI die Pfeiltaste nach oben und wähle
+„Update“. Erlaube den Speicherzugriff. X3 Plus sucht im Hauptordner
+des Sticks nach `X3-Plus.apk` und prüft Paketname, Signatur und Versionscode
+einer lokalen Kopie. Nur eine neuere Version mit passender Signatur kommt
+infrage. Falls Android nach der Installationsquelle fragt, erlaube X3 Plus
+das Installieren und kehre zurück. Bestätige das Update im Android-Installer.
+
+Falls das Menü auf dem X3 fehlt, öffne die APK wie bisher im USB-Dateimanager.
+Der Test auf dem Projektor steht noch aus.

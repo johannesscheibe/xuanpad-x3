@@ -34,7 +34,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-28" "build-tools;34.0.0"
       - name: Build and verify package
         run: |
-          tag=v0.5.0
+          tag=v0.6.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
           code=$(python3 -c 'from x3.release import version; import sys; print(version(sys.argv[1])[0])' "$tag")
           bash tools/build.sh plus --unsigned build/release "$code" "${tag#v}"
@@ -43,7 +43,11 @@ jobs:
           "$ANDROID_BUILD_TOOLS/aapt" dump badging "$apk" > build/badging.txt
           grep -F "package: name='de.lokal.plus' versionCode='$code' versionName='${tag#v}' " build/badging.txt
           grep -F "leanback-launchable-activity: name='de.lokal.plus.PlusActivity'" build/badging.txt
-          if grep -q '^uses-permission' build/badging.txt; then exit 1; fi
+          grep '^uses-permission' build/badging.txt | LC_ALL=C sort > build/permissions.txt
+          diff -u - build/permissions.txt <<'EXPECTED'
+          uses-permission: name='android.permission.READ_EXTERNAL_STORAGE'
+          uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+          EXPECTED
       - name: Sign release
         if: github.ref_type == 'tag'
         env:

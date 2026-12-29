@@ -8,7 +8,8 @@ The repository is for original tools and reviewed findings. Keep firmware downlo
 
 [X3 Plus](x3/) is an offline start screen for the projector's remote.
 It opens the installed USB browser, HDMI source selector and projector
-settings. It requests no Android permissions. The vendor apps it opens
+settings. The USB updater requests storage read access and permission to
+open the Android installer. X3 Plus has no internet permission. The vendor apps it opens
 retain their own permissions, so network isolation is a separate step.
 
 ![X3 Plus 0.4 with USB selected and all nine remote controls visible](docs/screenshots/x3-plus-0.4/usb.png)

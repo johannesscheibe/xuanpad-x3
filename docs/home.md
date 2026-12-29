@@ -197,7 +197,7 @@ ab. „Home 100“ zeigt die eingestellte Rückkehrzeit von 100 ms.
 
 <img src="screenshots/x3-plus-0.4/projector.jpg" width="520" alt="X3 Plus auf der Wand mit ausgewähltem Bildmodus">
 
-### Home-Rückkehr ausschalten
+### Home-Rückkehr in 0.4 ausschalten
 
 Wähle die Kachel mit dem Haus und drücke OK, bis „Home aus“ erscheint.
 Dann führt die Home-Taste zum Originalmenü. Ein weiterer Druck auf OK
@@ -212,3 +212,27 @@ verwende die Quellentaste der Fernbedienung. Im Gerätetest mit 0.1
 ließ sich die HDMI-Auswahl öffnen.
 
 ![Gelber Hinweis über der HDMI-Kachel mit Verweis auf die Quellentaste.](screenshots/x3-plus-0.4/source-error.png)
+
+## Diagnose in X3 Plus 0.6
+
+Die Kachel „Diagnose“ steht unter USB. Beim Öffnen
+liest X3 Plus die Werte einmal aus. Für eine neue Messung das Menü schließen
+und erneut öffnen. Zurück führt von einer Detailseite zur Auswahl.
+
+- „USB und ADB“ zeigt die sichtbaren USB-Gerätecontroller, die konfigurierte
+  und die aktive USB-Funktion sowie den Status von adbd und adb_enabled.
+  Ein sichtbarer Controller belegt noch keine Verbindung zur äußeren Buchse.
+- „Android-Einrichtung“ zeigt die Einrichtungswerte aus BeamerCheck USB 1.3.
+- „Systeminformationen“ zeigt unter anderem Board, Hardware, Android-Build
+  und Sicherheitspatch.
+- „Bericht auf USB speichern“ schreibt alle drei Bereiche als UTF-8-Text
+  nach `Android/data/de.lokal.plus/files/X3-Diagnose-*.txt`. Nur einen
+  beschreibbaren Stick anschließen. Vor dem Abziehen die Meldung abwarten.
+
+„Unbekannt“ bedeutet, dass die Abfrage keinen Wert geliefert hat.
+„Nicht lesbar“ bedeutet, dass die Abfrage fehlgeschlagen ist.
+Beide Fälle lassen den tatsächlichen Dienststatus offen.
+
+Für die Home-Taste auf „Original“ OK halten. Dort stehen „100 ms“,
+„450 ms“ und „Aus“ zur Wahl. „Aus“ lässt die Home-Taste beim
+Originalmenü. Die Auswahl bleibt gespeichert.
