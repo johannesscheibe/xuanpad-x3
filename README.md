@@ -1,8 +1,30 @@
 # XuanPad X3
 
-Independent project for diagnostics, offline operation, and firmware documentation for the XuanPad X3 projector.
+The goal is full owner control of the XuanPad X3 projector, preferably on
+the original hardware. That means choosing what boots, which services run,
+and how to install updates and recover the system. The projector must still
+handle HDMI, focus and image correction, and protect itself from overheating.
 
-The repository is for original tools and reviewed findings. Keep firmware downloads, vendor APKs, support emails, packet captures, and raw diagnostics in a separate local archive. Record artifact provenance and checksums in the documentation once reviewed.
+X3 Plus is the first milestone. It gives the owner an offline start screen
+for USB playback, HDMI and picture settings. The original firmware still
+controls system startup, privileged services and the projection hardware.
+
+## Project status
+
+### Control gained
+
+- [x] Play video from USB with sound, pause and seek. Use the remote to open HDMI and the projector's picture controls. [Device tests](docs/home.md)
+- [x] Start X3 Plus automatically after power-on using the projector's startup picker. Return to X3 Plus with the Home button while the app is running. [Startup and Home behavior](docs/home.md)
+- [x] Identify the mainboard and Android build, inspect exported system apps, and trace the developer-options block to an incomplete device setup flag. [Device notes](docs/x3.md) · [APK analysis](docs/apks.md)
+- [x] Build and sign X3 Plus releases independently of the projector vendor. Install 0.6.0 over 0.5.0 through the USB file manager. The release includes a USB update button and a diagnosis menu. [Release guide](docs/releases.md) · [X3 Plus 0.6.0](https://github.com/johannesscheibe/xuanpad-x3/releases/tag/v0.6.0)
+
+### Steps toward full control
+
+- [ ] **Control daily operation on stock firmware.** Complete the offline cold-start test, check which vendor apps Android can disable and restore, and test the built-in updater and diagnosis export. [Offline checklist](docs/offline.md) · [Diagnosis controls](docs/home.md#diagnose-in-x3-plus-06)
+- [ ] **Control Android Home and service settings.** Find a supported administration path and test whether Android can keep X3 Plus as its default Home app. Wi-Fi ADB refused the connection on port 5555. USB device mode remains unverified.
+- [ ] **Verify the firmware and recovery path.** Confirm which board the manufacturer's V1.158 package targets, whether it fixes the setup flag, and how to recover from a failed update. The package has not been installed. [Firmware analysis](docs/firmware.md)
+- [ ] **Run an owner-managed system on the original board.** Establish a supported boot and installation path for Android or Linux. Verify display output, HDMI input, focus, image correction, cooling and light-source shutdown. [System options](docs/plan.md#research-priorities-for-system-ownership)
+- [ ] **Evaluate a replacement controller as a fallback.** Identify the panel and optics interfaces and verify independent thermal protection before choosing parts. [Controller research](docs/controller.md)
 
 ## X3 Plus
 
@@ -43,6 +65,11 @@ Build the separate startup picker with
 use X3 Startmenü to select **Default Launcher**.
 
 ## Project tools
+
+The repository contains original tools and reviewed findings. Keep firmware
+downloads, vendor APKs, support emails, packet captures and raw diagnostics
+in a separate local archive. Record artifact provenance and checksums in
+the documentation once reviewed.
 
 - `tools/diagnostics` reports Android setup status, visible packages, and permissions.
 - `tools/apk-export` copies readable system APKs and records SHA-256 checksums.
