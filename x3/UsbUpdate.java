@@ -43,10 +43,9 @@ final class UsbUpdate {
         }
     }
 
-    private static File findOnStick(Context context) throws Rejected {
+    static java.util.List<File> roots(Context context) {
         StorageManager storage = context.getSystemService(StorageManager.class);
-        boolean stickFound = false;
-        File apk = null;
+        java.util.List<File> roots = new java.util.ArrayList<>();
         for (File dir : context.getExternalFilesDirs(null)) {
             if (dir == null) continue;
             StorageVolume volume = storage.getStorageVolume(dir);
@@ -55,15 +54,23 @@ final class UsbUpdate {
             String path = dir.getPath();
             int rootEnd = path.lastIndexOf("/Android/data/");
             if (rootEnd <= 0) continue;
-            stickFound = true;
-            File candidate = new File(path.substring(0, rootEnd), FILE_NAME);
+            roots.add(new File(path.substring(0, rootEnd)));
+        }
+        return roots;
+    }
+
+    private static File findOnStick(Context context) throws Rejected {
+        java.util.List<File> roots = roots(context);
+        File apk = null;
+        for (File root : roots) {
+            File candidate = new File(root, FILE_NAME);
             if (!candidate.isFile()) continue;
             if (apk != null) {
                 throw new Rejected("Mehrere Sticks enthalten " + FILE_NAME + ". Lass nur einen stecken.");
             }
             apk = candidate;
         }
-        if (!stickFound) {
+        if (roots.isEmpty()) {
             throw new Rejected("Kein lesbarer USB-Stick gefunden. Stecke ihn ein und warte kurz.");
         }
         if (apk == null) throw new Rejected(FILE_NAME + " fehlt im Hauptordner des Sticks.");

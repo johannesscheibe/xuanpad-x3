@@ -213,6 +213,25 @@ ließ sich die HDMI-Auswahl öffnen.
 
 ![Gelber Hinweis über der HDMI-Kachel mit Verweis auf die Quellentaste.](screenshots/x3-plus-0.4/source-error.png)
 
+## X3 Plus 0.7
+
+Öffne in 0.6 **Update** mit der signierten `X3-Plus.apk` im Hauptordner
+des Sticks. Bestätige das Update im Android-Installer. Die separate
+Studio-Vorschau speichert ihre Profile in eigenen App-Daten.
+
+- **USB** öffnet die Videoliste. Halte OK auf USB für den bisherigen Dateimanager.
+- Im Video pausiert OK oder setzt die Wiedergabe fort. Links und rechts
+  springen zehn Sekunden. Oben öffnet **Bild und Ton** mit laufendem Video.
+- **Behalten** übernimmt die Vorschau. **Zurück** versucht, die Ausgangswerte
+  wiederherzustellen. Bei einem Abbruch öffne **Bild und Ton** erneut und
+  wähle **Zurücksetzen**. Drei Bildprofile speichern die Werte ohne Lautstärke.
+- Halte OK auf **Bild und Ton** für das ursprüngliche Bildmenü.
+- **Diagnose** enthält jetzt auch die Rohwerte für HDMI und Quellen.
+  Die HDMI-Kachel öffnet weiterhin die Quellenauswahl des Herstellers.
+
+Im [Gerätetest](x3-studio.md) war die Wirkung der Sättigung am Video sichtbar.
+Die sichtbare Wirkung der übrigen Bildregler ist offen.
+
 ## Diagnose in X3 Plus 0.6
 
 Die Kachel „Diagnose“ steht unter USB. Beim Öffnen

@@ -15,9 +15,10 @@ case "${1:-}" in
   bootmenu) name=X3-Startmenue; min_sdk=28 ;;
   homecheck) name=X3-Homecheck; min_sdk=28 ;;
   plus) name=X3-Plus; min_sdk=28 ;;
+  studio) name=X3-Studio; min_sdk=28 ;;
   timing) name=X3-Startzeit; min_sdk=28 ;;
   launcher) name=X3-Launcher; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu|timing|plus}" >&2; exit 2 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu|timing|plus|studio}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
@@ -26,6 +27,7 @@ manifest="$src/AndroidManifest.xml"
 res="$src/res"
 sources=()
 case "$1" in
+  studio) sources+=("$root/x3/"{StudioActivity,StudioControls,StudioDevice,StudioView,UsbActivity,UsbFiles,UsbPlayer,UsbUpdate}.java) ;;
   launcher|timing) sources+=("$root/tools/home/HomeActivity.java") ;;
 esac
 out="$root/build/$1"

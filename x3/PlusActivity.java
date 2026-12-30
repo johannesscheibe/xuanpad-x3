@@ -75,13 +75,17 @@ public class PlusActivity extends Activity {
         unit = Math.min(screen.widthPixels / 1280f, screen.heightPixels / 720f);
 
         LinearLayout device = column();
-        View usb = source(device, "USB", "USB-Medien", "Öffnet Videos und andere Dateien vom Stick.",
+        View usb = source(device, "USB", "USB-Medien", "OK für Videos. OK halten für Dateien und APKs.",
             image("usb", BLUE_GLOW, BLUE),
             new FrameLayout.LayoutParams(px(340), px(280), Gravity.END | Gravity.BOTTOM),
-            BLUE, () -> openApp("com.hisilicon.explorer"));
+            BLUE, () -> startActivity(new Intent(this, UsbActivity.class)));
+        usb.setOnLongClickListener(view -> {
+            openApp("com.hisilicon.explorer");
+            return true;
+        });
         LinearLayout deviceRow = row(device);
         View diagnostics = option(deviceRow, label("Diagnose"), "Diagnose",
-            "Zeigt USB, ADB und Systemdaten. Export auf USB möglich.", "diagnostics",
+            "Zeigt USB, ADB, HDMI und Systemdaten. Export auf USB möglich.", "diagnostics",
             BLUE_SOFT, BLUE_GLOW, BLUE, this::readDiagnostics);
         option(deviceRow, label("Start-App"), "Start-App",
             "Legt fest, welche App nach dem Einschalten erscheint.", "start_app",
@@ -124,10 +128,14 @@ public class PlusActivity extends Activity {
             "Richtet ein schräges Bild gerade aus.", "keystone",
             TEAL_SOFT, TEAL_GLOW, TEAL,
             () -> openSetting("project.setting.action.MANUAL_CORRECTION"));
-        option(pictureRow, label("Bildmodus"), "Bildmodus",
-            "Öffnet die Auswahl der Bildmodi.", "picture_mode",
+        View studio = option(pictureRow, label("Bild + Ton"), "Bild und Ton",
+            "OK öffnet das Testbild. OK halten für das Originalmenü.", "picture_mode",
             TEAL_SOFT, TEAL_GLOW, TEAL,
-            () -> openSetting("project.setting.action.picture_mode"));
+            () -> startActivity(new Intent(this, StudioActivity.class)));
+        studio.setOnLongClickListener(view -> {
+            openSetting("project.setting.action.picture_mode");
+            return true;
+        });
 
         usb.setNextFocusDownId(diagnostics.getId());
         diagnostics.setNextFocusUpId(usb.getId());
@@ -307,8 +315,8 @@ public class PlusActivity extends Activity {
 
     private void showDiagnostics(Diagnostics report) {
         String[] sections = {"USB und ADB", "Android-Einrichtung", "Systeminformationen",
-            "Bericht auf USB speichern"};
-        String[] pages = {report.usb, report.setup, report.system};
+            "HDMI und Quellen", "Bericht auf USB speichern"};
+        String[] pages = {report.usb, report.setup, report.system, report.sources};
         new AlertDialog.Builder(this)
             .setTitle("Diagnose")
             .setItems(sections, (dialog, index) -> {

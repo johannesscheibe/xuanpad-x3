@@ -20,6 +20,7 @@ final class Diagnostics {
     final String usb;
     final String setup;
     final String system;
+    final String sources;
 
     Diagnostics(Context context) {
         usb = "USB-Gerätecontroller · " + controllers()
@@ -47,6 +48,7 @@ final class Diagnostics {
             values.append(UNREADABLE);
         }
         setup = values.toString();
+        sources = sourceStatus();
         system = "X3 Plus · " + UsbUpdate.installed(context, 0).versionName
             + "\nModell · " + Build.MODEL
             + "\nBoard · " + Build.BOARD
@@ -58,6 +60,34 @@ final class Diagnostics {
             + "\nHardware-Revision · " + property("ro.product.hwversion")
             + "\nFirmware-Builddatum · " + property("ro.firmware.build.date")
             + "\nKernel · " + System.getProperty("os.version");
+    }
+
+    private static String sourceStatus() {
+        StringBuilder text = new StringBuilder("HiSilicon-Rohwerte beim Öffnen der Diagnose");
+        try {
+            Class<?> manager = Class.forName("com.hisilicon.android.tvapi.HitvManager");
+            Object tv = manager.getMethod("getInstance").invoke(null);
+            java.lang.reflect.Method getter = manager.getMethod("getSourceManager");
+            Object source = getter.invoke(tv);
+            for (String name : new String[]{"getSelectSourceId", "getBootSource", "getSignalStatus",
+                    "getVideoDefinition", "getSourceList", "getAvailSourceList"}) {
+                text.append("\n").append(name).append(" · ");
+                try {
+                    Object value = getter.getReturnType().getMethod(name).invoke(source);
+                    if (value instanceof Integer) text.append(value);
+                    else if (value instanceof java.util.List) {
+                        java.util.List<?> list = (java.util.List<?>) value;
+                        if (list.stream().allMatch(Integer.class::isInstance)) text.append(list);
+                        else text.append("Anzahl ").append(list.size());
+                    } else text.append(UNKNOWN);
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    text.append(UNREADABLE);
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+            return "Quellen nicht lesbar.";
+        }
+        return text.toString();
     }
 
     private static String controllers() {
@@ -110,7 +140,7 @@ final class Diagnostics {
             }
             if (target == null) return "Kein beschreibbarer USB-Stick gefunden.";
             String report = "USB und ADB\n" + usb + "\n\nAndroid-Einrichtung\n" + setup
-                + "\n\nSysteminformationen\n" + system + "\n";
+                + "\n\nSysteminformationen\n" + system + "\n\nHDMI und Quellen\n" + sources + "\n";
             return writeReport(target, report);
         } catch (IOException | SecurityException | IllegalArgumentException e) {
             return "Export fehlgeschlagen. Prüfe den Stick und den freien Speicher.";

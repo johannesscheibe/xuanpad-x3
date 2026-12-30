@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.lokal.plus" android:versionCode="5" android:versionName="0.5-dev">
+    package="de.lokal.plus" android:versionCode="7000" android:versionName="0.7-dev">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -8,6 +8,11 @@
     <application android:label="X3 Plus" android:allowBackup="false"
         android:icon="@drawable/icon" android:banner="@drawable/banner"
         android:theme="@style/Plus">
+        <uses-library android:name="com.hisilicon.android" android:required="false"/>
+        <uses-library android:name="com.hisilicon.dtv" android:required="false"/>
+        <uses-library android:name="com.hisilicon.android.tvapi" android:required="false"/>
+        <activity android:name=".StudioActivity" android:screenOrientation="landscape" android:exported="false"/>
+        <activity android:name=".UsbActivity" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".PlusActivity" android:launchMode="singleTask" android:screenOrientation="landscape"
             android:exported="true">
             <intent-filter>
