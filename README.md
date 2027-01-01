@@ -29,8 +29,9 @@ controls system startup, privileged services and the projection hardware.
 ## X3 Plus
 
 [X3 Plus](x3/) is an offline start screen for the projector's remote.
-It opens the installed USB browser, HDMI source selector and projector
-settings. The USB updater requests storage read access and permission to
+In [0.8.0](docs/home.md#x3-plus-080), X3 plays USB videos, switches to HDMI
+and adjusts optical focus directly. The projector still uses the vendor
+dialog for keystone correction. The USB updater requests storage read access and permission to
 open the Android installer. X3 Plus has no internet permission. The vendor apps it opens
 retain their own permissions, so network isolation is a separate step.
 

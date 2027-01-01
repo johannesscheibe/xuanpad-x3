@@ -255,3 +255,12 @@ Beide Fälle lassen den tatsächlichen Dienststatus offen.
 Für die Home-Taste auf „Original“ OK halten. Dort stehen „100 ms“,
 „450 ms“ und „Aus“ zur Wahl. „Aus“ lässt die Home-Taste beim
 Originalmenü. Die Auswahl bleibt gespeichert.
+
+## X3 Plus 0.8.0
+
+- **HDMI** öffnet den Eingang direkt. Der [Wechsel von USB zu HDMI und zurück](hdmi-test.md) gelang im Gerätetest mehrfach. Langes OK öffnet die Quellenwahl.
+- **Fokus** zeigt Linien in drei Breiten in der Mitte und am Rand. ↑ und ↓ verstellen die Schärfe direkt. Kurzes Drücken bewegt die Linse um einen Schritt. Halten bewegt sie bis zum Loslassen, höchstens 1,2 Sekunden pro Tastendruck. OK blendet die Hinweise ein oder aus. Die direkte Steuerung funktionierte am Testgerät.
+- **Trapez** zeigt ein Raster. OK öffnet die Korrektur des Herstellers. Die doppelte App-Auswahl entfällt. X3 kann die Ecken noch nicht selbst einstellen.
+- **USB** öffnet den eigenen Videoplayer. Langes OK auf einer Videodatei wählt den zweiten Player.
+
+Die Gerätetests liefen mit der separat installierten Vorschau. Das Update der signierten App von 0.7.0 auf 0.8.0 steht noch aus.

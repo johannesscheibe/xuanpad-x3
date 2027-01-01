@@ -46,7 +46,7 @@ public final class UsbActivity extends Activity {
         list.setDividerHeight(6);
         page.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView help = new TextView(this);
-        help.setText("OK öffnet   ·   Zurück zum Ordner   ·   Im Video öffnet ↑ Bild und Ton");
+        help.setText("OK öffnet   ·   OK halten für zweiten Player   ·   ↑ im Video für Bild und Ton");
         help.setTextSize(18);
         help.setTextColor(0xff9cebda);
         page.addView(help);
@@ -116,6 +116,12 @@ public final class UsbActivity extends Activity {
                 row.setTextColor(Color.WHITE);
                 return row;
             }
+        });
+        list.setOnItemLongClickListener((parent, view, index, id) -> {
+            if (index < 0 || index >= entries.size() || !entries.get(index).isFile()) return false;
+            startActivity(new Intent(this, StudioActivity.class)
+                    .putExtra("video", entries.get(index).getPath()).putExtra("texture", true));
+            return true;
         });
         list.setOnItemClickListener((parent, view, index, id) -> {
             if (index == entries.size()) { browse(folder, null); return; }

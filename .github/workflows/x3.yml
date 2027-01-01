@@ -32,14 +32,16 @@ jobs:
           echo "ANDROID_PLATFORM_JAR=$ANDROID_HOME/platforms/android-28/android.jar" >> "$GITHUB_ENV"
           echo "ANDROID_BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-28" "build-tools;34.0.0"
-      - name: Test picture controls and USB playback
+      - name: Test picture controls, USB, focus and HDMI
         run: |
-          javac --release 8 -d build/tests x3/{StudioControls,UsbFiles}{,Test}.java
+          javac --release 8 -cp "$ANDROID_PLATFORM_JAR" -d build/tests x3/{StudioControls,UsbFiles,FocusProbe}{,Test}.java x3/FocusKeys.java x3/HdmiInput.java tools/tests/hdmi/*.java
+          java -cp build/tests de.lokal.plus.FocusProbeTest
+          java -cp "build/tests:$ANDROID_PLATFORM_JAR" de.lokal.plus.HdmiInputTest
           java -cp build/tests de.lokal.plus.StudioControlsTest
           java -cp build/tests de.lokal.plus.UsbFilesTest
       - name: Build and verify package
         run: |
-          tag=v0.7.0
+          tag=v0.8.0
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
           code=$(python3 -c 'from x3.release import version; import sys; print(version(sys.argv[1])[0])' "$tag")
           bash tools/build.sh plus --unsigned build/release "$code" "${tag#v}"

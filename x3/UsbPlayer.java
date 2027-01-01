@@ -2,18 +2,25 @@ package de.lokal.plus;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
+import android.view.Surface;
+import android.view.TextureView;
+import java.io.IOException;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.VideoView;
 import java.util.Locale;
 
 final class UsbPlayer extends FrameLayout {
     private final StudioView editor;
-    private final VideoView video;
+    private VideoView standard;
+    private MediaPlayer video;
+    private TextureView texture;
+    private boolean released;
     private final TextView info;
     private final Runnable hide = () -> hideInfo();
     private boolean ready;
@@ -25,9 +32,6 @@ final class UsbPlayer extends FrameLayout {
         super(activity);
         this.editor = editor;
         setBackgroundColor(Color.BLACK);
-        video = new VideoView(activity);
-        video.setFocusable(false);
-        addView(video, new LayoutParams(-1, -1, Gravity.CENTER));
         info = new TextView(activity);
         info.setTextColor(Color.WHITE);
         info.setBackgroundColor(0xe006182b);
@@ -38,24 +42,107 @@ final class UsbPlayer extends FrameLayout {
         addView(info, new LayoutParams(-1, -2, Gravity.BOTTOM));
         editor.setVisibility(INVISIBLE);
         editor.previewSlot.setVisibility(INVISIBLE);
-        video.setOnErrorListener((mp, what, extra) -> {
-            Toast.makeText(activity, "Video nicht lesbar. Format oder Stick prüfen.", Toast.LENGTH_LONG).show();
-            activity.finish();
-            return true;
-        });
-        video.setOnPreparedListener(mp -> {
-            ready = true;
-            if (position > 0) video.seekTo(position);
-            if (play && foreground) video.start();
-            showInfo();
-        });
-        video.setOnCompletionListener(mp -> {
-            play = false;
-            position = 0;
-            video.seekTo(0);
-            showInfo();
-        });
-        video.setVideoPath(path);
+        if (activity.getIntent().getBooleanExtra("texture", false)) {
+            info.setText("Player 2 lädt …");
+            texture = new TextureView(activity);
+            addView(texture, 0, new LayoutParams(-1, -1, Gravity.CENTER));
+            texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                public void onSurfaceTextureAvailable(SurfaceTexture t, int w, int h) {
+                    if (released) return;
+                    Surface surface = new Surface(t);
+                    try {
+                        video = new MediaPlayer();
+                        video.setSurface(surface);
+                        video.setOnErrorListener(UsbPlayer.this::error);
+                        video.setOnPreparedListener(UsbPlayer.this::prepared);
+                        video.setOnCompletionListener(UsbPlayer.this::completed);
+                        video.setOnVideoSizeChangedListener((mp, width, height) -> fit());
+                        video.setDataSource(path);
+                        video.prepareAsync();
+                    } catch (IOException | RuntimeException e) {
+                        error(video, 0, 0);
+                    } finally {
+                        surface.release();
+                    }
+                }
+                public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
+                    stopTexture();
+                    return true;
+                }
+                public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
+                public void onSurfaceTextureUpdated(SurfaceTexture t) {}
+            });
+        } else {
+            standard = new VideoView(activity);
+            standard.setFocusable(false);
+            addView(standard, 0, new LayoutParams(-1, -1, Gravity.CENTER));
+            standard.setOnErrorListener(this::error);
+            standard.setOnPreparedListener(this::prepared);
+            standard.setOnCompletionListener(this::completed);
+            standard.setVideoPath(path);
+        }
+    }
+
+    private boolean error(MediaPlayer mp, int what, int extra) {
+        ready = false;
+        removeCallbacks(hide);
+        info.setVisibility(VISIBLE);
+        info.setText("Videofehler " + what + " / " + extra + "   ·   Zurück zur Datei");
+        return true;
+    }
+
+    private void startVideo() {
+        if (standard != null) standard.start(); else video.start();
+    }
+
+    private void pausePlayback() {
+        if (standard != null) standard.pause(); else video.pause();
+    }
+
+    private void seekTo(int ms) {
+        if (standard != null) standard.seekTo(ms); else video.seekTo(ms);
+    }
+
+    private int currentPosition() {
+        return standard != null ? standard.getCurrentPosition() : video.getCurrentPosition();
+    }
+
+    private int duration() {
+        return standard != null ? standard.getDuration() : video.getDuration();
+    }
+
+    private void prepared(MediaPlayer mp) {
+        ready = true;
+        fit();
+        if (position > 0) seekTo(position);
+        if (play && foreground) startVideo();
+        showInfo();
+    }
+
+    private void completed(MediaPlayer mp) {
+        play = false;
+        position = 0;
+        seekTo(0);
+        showInfo();
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        fit();
+    }
+
+    private void fit() {
+        if (texture == null || !ready || getWidth() == 0 || getHeight() == 0) return;
+        int w = video.getVideoWidth(), h = video.getVideoHeight();
+        if (w <= 0 || h <= 0) return;
+        float scale = Math.min((float) getWidth() / w, (float) getHeight() / h);
+        texture.setLayoutParams(new LayoutParams(Math.round(w * scale), Math.round(h * scale), Gravity.CENTER));
+    }
+
+    private void stopTexture() {
+        ready = false;
+        if (video != null) video.release();
+        video = null;
     }
 
     boolean editing() { return editor.getVisibility() == VISIBLE; }
@@ -82,19 +169,22 @@ final class UsbPlayer extends FrameLayout {
     void pauseVideo() {
         foreground = false;
         if (ready) {
-            position = video.getCurrentPosition();
-            video.pause();
+            position = currentPosition();
+            pausePlayback();
         }
     }
 
     void resumeVideo() {
         foreground = true;
-        if (ready && play) video.start();
+        if (ready && play) startVideo();
     }
 
     void release() {
         removeCallbacks(hide);
-        video.stopPlayback();
+        released = true;
+        ready = false;
+        if (standard != null) standard.stopPlayback();
+        else stopTexture();
     }
 
     boolean handle(KeyEvent event) {
@@ -105,12 +195,12 @@ final class UsbPlayer extends FrameLayout {
                 && key != KeyEvent.KEYCODE_MEDIA_PAUSE) return false;
         if (!ready || event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
         if (jump) {
-            position = UsbFiles.seek(video.getCurrentPosition(), video.getDuration(), key == KeyEvent.KEYCODE_DPAD_RIGHT);
-            video.seekTo(position);
+            position = UsbFiles.seek(currentPosition(), duration(), key == KeyEvent.KEYCODE_DPAD_RIGHT);
+            seekTo(position);
         } else {
             play = key == KeyEvent.KEYCODE_MEDIA_PLAY || (key != KeyEvent.KEYCODE_MEDIA_PAUSE && !play);
-            if (play) video.start(); else video.pause();
-            position = video.getCurrentPosition();
+            if (play) startVideo(); else pausePlayback();
+            position = currentPosition();
         }
         showInfo();
         return true;
@@ -120,9 +210,10 @@ final class UsbPlayer extends FrameLayout {
 
     private void showInfo() {
         removeCallbacks(hide);
+        if (!ready) return;
         if (editing()) { hideInfo(); return; }
         info.setVisibility(VISIBLE);
-        info.setText(time(position) + " / " + time(video.getDuration())
+        info.setText((texture == null ? "" : "Player 2   ·   ") + time(position) + " / " + time(duration())
                 + (play ? "    OK Pause" : "    OK Abspielen") + "    ← 10 s →    ↑ Bild und Ton");
         if (play) postDelayed(hide, 3500);
     }

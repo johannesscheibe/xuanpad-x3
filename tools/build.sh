@@ -10,23 +10,26 @@ build_tools="${ANDROID_BUILD_TOOLS:-$toolchain/android-14}"
 case "${1:-}" in
   diagnostics) name=BeamerCheck-USB; min_sdk=23 ;;
   apk-export) name=BeamerCheck-Backup; min_sdk=23 ;;
+  hdmi) name=X3-HDMI; min_sdk=28 ;;
   hardware) name=BeamerCheck-Hardware; min_sdk=28 ;;
   home) name=X3-Home; min_sdk=28 ;;
   bootmenu) name=X3-Startmenue; min_sdk=28 ;;
   homecheck) name=X3-Homecheck; min_sdk=28 ;;
   plus) name=X3-Plus; min_sdk=28 ;;
+  preview) name=X3-Vorschau; min_sdk=28 ;;
   studio) name=X3-Studio; min_sdk=28 ;;
   timing) name=X3-Startzeit; min_sdk=28 ;;
   launcher) name=X3-Launcher; min_sdk=28 ;;
-  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|home|launcher|homecheck|bootmenu|timing|plus|studio}" >&2; exit 2 ;;
+  *) echo "Usage: bash tools/build.sh {diagnostics|apk-export|hardware|hdmi|home|launcher|homecheck|bootmenu|timing|plus|preview|studio}" >&2; exit 2 ;;
 esac
 
 src="$root/tools/$1"
-if [[ "$1" == plus ]]; then src="$root/x3"; fi
+if [[ "$1" == plus || "$1" == preview ]]; then src="$root/x3"; fi
 manifest="$src/AndroidManifest.xml"
 res="$src/res"
 sources=()
 case "$1" in
+  hdmi) sources+=("$root/x3/"{SourceStatus,HdmiInput,HdmiScreen}.java) ;;
   studio) sources+=("$root/x3/"{StudioActivity,StudioControls,StudioDevice,StudioView,UsbActivity,UsbFiles,UsbPlayer,UsbUpdate}.java) ;;
   launcher|timing) sources+=("$root/tools/home/HomeActivity.java") ;;
 esac
@@ -38,6 +41,14 @@ if [[ "$1" == plus ]]; then
   fi
 fi
 mkdir -p "$out"
+if [[ "$1" == preview ]]; then
+  sed -e 's/package="de.lokal.plus"/package="de.lokal.x3preview"/' \
+      -e 's/android:name="\./android:name="de.lokal.plus./g' \
+      -e 's/android:label="X3 Plus"/android:label="X3 Vorschau"/' \
+      -e '/REQUEST_INSTALL_PACKAGES/d' -e '/<provider /,/\/>/d' \
+      "$manifest" > "$out/AndroidManifest.xml"
+  manifest="$out/AndroidManifest.xml"
+fi
 classes=$(mktemp -d "$out/classes.XXXXXX")
 trap 'rm -rf "$classes"' EXIT
 shopt -s nullglob

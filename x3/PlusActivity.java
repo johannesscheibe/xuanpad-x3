@@ -52,6 +52,7 @@ public class PlusActivity extends Activity {
     private TextView heading;
     private TextView help;
     private AlertDialog progress;
+    private HdmiScreen hdmiScreen;
     private View updateEntry;
     private boolean resumed;
     private boolean checkingUpdate;
@@ -116,18 +117,32 @@ public class PlusActivity extends Activity {
         FrameLayout.LayoutParams portParams = new FrameLayout.LayoutParams(
             px(300), px(150), Gravity.END | Gravity.TOP);
         portParams.setMargins(0, px(28), px(28), 0);
-        View hdmi = source(picture, "HDMI", "HDMI und Quellen", "Öffnet die Auswahl für angeschlossene Geräte.",
+        View hdmi = source(picture, "HDMI", "HDMI und Quellen", "OK öffnet HDMI. OK halten für die Quellenwahl.",
             image("hdmi", TEAL_GLOW, TEAL), portParams,
-            TEAL, () -> launch(new Intent("project.action.source").setPackage("com.smart.mware"),
-                "Nutze die Quellentaste."));
+            TEAL, () -> {
+                hdmiScreen = new HdmiScreen(this);
+                hdmiScreen.show();
+            });
+        hdmi.setOnLongClickListener(view -> {
+            launch(new Intent("project.action.source").setPackage("com.smart.mware"), "Nutze die Quellentaste.");
+            return true;
+        });
         LinearLayout pictureRow = row(picture);
-        View projector = option(pictureRow, label("Projektor"), "Projektoreinstellungen",
-            "Öffnet Fokus und Trapezkorrektur.", "projector",
-            TEAL_SOFT, TEAL_GLOW, TEAL, () -> openApp("com.smart.setting"));
-        option(pictureRow, label("Trapez"), "Trapezkorrektur",
-            "Richtet ein schräges Bild gerade aus.", "keystone",
+        View projector = option(pictureRow, label("Fokus"), "Fokus",
+            "Mit ↑ und ↓ scharfstellen. OK halten für Projektoreinstellungen.", "projector",
+            TEAL_SOFT, TEAL_GLOW, TEAL, () -> startActivity(new Intent(this, ProjectionActivity.class)));
+        projector.setOnLongClickListener(v -> {
+            openApp("com.smart.setting");
+            return true;
+        });
+        View keystone = option(pictureRow, label("Trapez"), "Trapezkorrektur",
+            "OK öffnet das Raster. OK halten für die direkte Korrektur.", "keystone",
             TEAL_SOFT, TEAL_GLOW, TEAL,
-            () -> openSetting("project.setting.action.MANUAL_CORRECTION"));
+            () -> startActivity(new Intent(this, ProjectionActivity.class).putExtra("grid", true)));
+        keystone.setOnLongClickListener(v -> {
+            launch(ProjectionActivity.keystone(), USE_ORIGINAL);
+            return true;
+        });
         View studio = option(pictureRow, label("Bild + Ton"), "Bild und Ton",
             "OK öffnet das Testbild. OK halten für das Originalmenü.", "picture_mode",
             TEAL_SOFT, TEAL_GLOW, TEAL,
@@ -162,7 +177,7 @@ public class PlusActivity extends Activity {
         hdmi.setNextFocusUpId(updateEntry.getId());
         updateEntry.setNextFocusDownId(hdmi.getId());
 
-        setDelay(getPreferences(MODE_PRIVATE).getInt("delay", 100));
+        setDelay(getPreferences(MODE_PRIVATE).getInt("delay", isPreview() ? 0 : 100));
         selected = state == null ? usb.getId() : state.getInt(SELECTED);
     }
 
@@ -174,7 +189,13 @@ public class PlusActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        if (hdmiScreen != null && hdmiScreen.isShowing()) hdmiScreen.dismiss();
         super.onPause();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (hdmiScreen != null && hdmiScreen.isShowing()) hdmiScreen.dismiss();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -193,7 +214,7 @@ public class PlusActivity extends Activity {
         LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(px(44), px(44));
         markParams.rightMargin = px(12);
         titleRow.addView(image("mark", LIGHT, LIGHT), markParams);
-        titleRow.addView(text("X3 Plus", 32, "sans-serif-medium"));
+        titleRow.addView(text(isPreview() ? "X3 Vorschau" : "X3 Plus", 32, "sans-serif-medium"));
         updateEntry = updateButton();
         LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, px(60));
@@ -212,10 +233,19 @@ public class PlusActivity extends Activity {
         return header;
     }
 
+    private boolean isPreview() {
+        return "de.lokal.x3preview".equals(getPackageName());
+    }
+
     private View updateButton() {
         LinearLayout button = new LinearLayout(this);
         button.setGravity(Gravity.CENTER_VERTICAL);
         button.setPadding(px(18), 0, px(20), 0);
+        if (isPreview()) {
+            button.addView(label("Beenden"));
+            entry(button, "Vorschau beenden", "Schließt die Vorschau.", BLUE_SOFT, 18, 1.06f, this::finish);
+            return button;
+        }
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(px(34), px(34));
         iconParams.rightMargin = px(12);
         button.addView(image("update", BLUE_GLOW, BLUE), iconParams);

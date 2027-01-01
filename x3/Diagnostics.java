@@ -48,7 +48,7 @@ final class Diagnostics {
             values.append(UNREADABLE);
         }
         setup = values.toString();
-        sources = sourceStatus();
+        sources = "HiSilicon-Rohwerte beim Öffnen der Diagnose\n" + SourceStatus.read();
         system = "X3 Plus · " + UsbUpdate.installed(context, 0).versionName
             + "\nModell · " + Build.MODEL
             + "\nBoard · " + Build.BOARD
@@ -60,34 +60,6 @@ final class Diagnostics {
             + "\nHardware-Revision · " + property("ro.product.hwversion")
             + "\nFirmware-Builddatum · " + property("ro.firmware.build.date")
             + "\nKernel · " + System.getProperty("os.version");
-    }
-
-    private static String sourceStatus() {
-        StringBuilder text = new StringBuilder("HiSilicon-Rohwerte beim Öffnen der Diagnose");
-        try {
-            Class<?> manager = Class.forName("com.hisilicon.android.tvapi.HitvManager");
-            Object tv = manager.getMethod("getInstance").invoke(null);
-            java.lang.reflect.Method getter = manager.getMethod("getSourceManager");
-            Object source = getter.invoke(tv);
-            for (String name : new String[]{"getSelectSourceId", "getBootSource", "getSignalStatus",
-                    "getVideoDefinition", "getSourceList", "getAvailSourceList"}) {
-                text.append("\n").append(name).append(" · ");
-                try {
-                    Object value = getter.getReturnType().getMethod(name).invoke(source);
-                    if (value instanceof Integer) text.append(value);
-                    else if (value instanceof java.util.List) {
-                        java.util.List<?> list = (java.util.List<?>) value;
-                        if (list.stream().allMatch(Integer.class::isInstance)) text.append(list);
-                        else text.append("Anzahl ").append(list.size());
-                    } else text.append(UNKNOWN);
-                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-                    text.append(UNREADABLE);
-                }
-            }
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            return "Quellen nicht lesbar.";
-        }
-        return text.toString();
     }
 
     private static String controllers() {
@@ -110,7 +82,7 @@ final class Diagnostics {
         }
     }
 
-    private static String property(String key) {
+    static String property(String key) {
         try {
             Process process = new ProcessBuilder("/system/bin/getprop", key).start();
             try (BufferedReader reader = new BufferedReader(
