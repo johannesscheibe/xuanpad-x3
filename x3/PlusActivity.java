@@ -136,9 +136,9 @@ public class PlusActivity extends Activity {
             return true;
         });
         View keystone = option(pictureRow, label("Trapez"), "Trapezkorrektur",
-            "OK öffnet das Raster. OK halten für die direkte Korrektur.", "keystone",
+            "OK öffnet den Editor. OK halten für das Herstellermenü.", "keystone",
             TEAL_SOFT, TEAL_GLOW, TEAL,
-            () -> startActivity(new Intent(this, ProjectionActivity.class).putExtra("grid", true)));
+            () -> startActivity(new Intent(this, KeystoneActivity.class)));
         keystone.setOnLongClickListener(v -> {
             launch(ProjectionActivity.keystone(), USE_ORIGINAL);
             return true;

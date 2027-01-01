@@ -1,7 +1,6 @@
 package de.lokal.plus;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -15,14 +14,10 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 public final class ProjectionActivity extends Activity {
-    private boolean grid;
     private TextView message;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private Map<String,String> before;
     private static final String HELP = "↑ ↓ Schärfe ändern   ·   OK Hinweise   ·   Zurück beenden";
     private final FocusKeys keys = new FocusKeys(this::sendFocus);
     private final Runnable stop = keys::cancel;
@@ -32,28 +27,6 @@ public final class ProjectionActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         active = true;
-        if (!grid) return;
-        worker.execute(() -> {
-            Map<String,String> corners = new LinkedHashMap<>();
-            for (String prefix : new String[]{"persist.sys.keystone.", "persist.hisi.keystone."}) {
-                for (String corner : new String[]{"lt", "rt", "lb", "rb"}) {
-                    String key = prefix + corner;
-                    String value = Diagnostics.property(key);
-                    if (value.matches("[-+0-9., /:]{1,48}")) corners.put(key, value);
-                }
-            }
-            runOnUiThread(() -> {
-                if (!active || isDestroyed()) return;
-                String label = "OK öffnet das Trapezmenü des Herstellers";
-                if (before != null) {
-                    if (corners.isEmpty() || !before.keySet().equals(corners.keySet()))
-                        label += "\nEckwerte nicht vergleichbar";
-                    else label += before.equals(corners) ? "\nEckwerte unverändert" : "\nEckwerte geändert";
-                }
-                before = corners;
-                message.setText(label);
-            });
-        });
     }
 
     @Override protected void onPause() {
@@ -104,7 +77,6 @@ public final class ProjectionActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        grid = getIntent().getBooleanExtra("grid", false);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         FrameLayout root = new FrameLayout(this);
         root.addView(new Pattern());
@@ -114,40 +86,31 @@ public final class ProjectionActivity extends Activity {
         message.setGravity(Gravity.CENTER);
         message.setBackgroundColor(0xff102f49);
         message.setPadding(24, 12, 24, 12);
-        message.setText(grid ? "OK öffnet das Trapezmenü des Herstellers   ·   Zurück zum Raster"
-                : HELP);
+        message.setText(HELP);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2,
-                grid ? Gravity.CENTER : Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        if (!grid) params.bottomMargin = getResources().getDisplayMetrics().heightPixels / 24;
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        params.bottomMargin = getResources().getDisplayMetrics().heightPixels / 24;
         root.addView(message, params);
         setContentView(root);
     }
 
     @Override public boolean onKeyDown(int key, KeyEvent event) {
-        if (!grid && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN)) {
+        if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (active && hasWindowFocus()) keys.down(key == KeyEvent.KEYCODE_DPAD_UP, event.getRepeatCount() > 0);
             return true;
         }
         if (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER) {
             if (event.getRepeatCount() > 0) return true;
-            if (!grid) {
-                stopFocus();
-                message.setText(HELP);
-                message.setVisibility(message.getVisibility() == View.VISIBLE ? View.INVISIBLE : View.VISIBLE);
-                return true;
-            }
-            try {
-                startActivity(keystone());
-            } catch (ActivityNotFoundException | SecurityException e) {
-                message.setText("Trapezmenü nicht verfügbar.");
-            }
+            stopFocus();
+            message.setText(HELP);
+            message.setVisibility(message.getVisibility() == View.VISIBLE ? View.INVISIBLE : View.VISIBLE);
             return true;
         }
         return super.onKeyDown(key, event);
     }
 
     @Override public boolean onKeyUp(int key, KeyEvent event) {
-        if (!grid && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN)) {
+        if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) {
             keys.up(key == KeyEvent.KEYCODE_DPAD_UP, event.isCanceled());
             return true;
         }
@@ -164,29 +127,14 @@ public final class ProjectionActivity extends Activity {
 
         @Override protected void onDraw(Canvas canvas) {
             int w = getWidth(), h = getHeight();
-            if (!grid) {
-                canvas.drawColor(Color.BLACK);
-                paint.setColor(Color.WHITE);
-                paint.setStyle(Paint.Style.FILL);
-                int r = Math.min(w / 9, h / 8);
-                target(canvas, w / 2, h / 2, r);
-                for (int x : new int[]{w / 8, 7 * w / 8})
-                    for (int y : new int[]{h / 6, 3 * h / 4})
-                        target(canvas, x, y, r * 2 / 3);
-                return;
-            }
-            canvas.drawColor(0xff06182b);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(2);
-            paint.setColor(0xff658aa5);
-            for (int i = 1; i < 16; i++) canvas.drawLine(i*w/16f, 0, i*w/16f, h, paint);
-            for (int i = 1; i < 9; i++) canvas.drawLine(0, i*h/9f, w, i*h/9f, paint);
+            canvas.drawColor(Color.BLACK);
             paint.setColor(Color.WHITE);
-            canvas.drawRect(2, 2, w-2, h-2, paint);
-            canvas.drawRect(w/32f, h/18f, w-w/32f, h-h/18f, paint);
-            canvas.drawCircle(w/2f, h/2f, h/3f, paint);
-            canvas.drawLine(0, 0, w, h, paint);
-            canvas.drawLine(w, 0, 0, h, paint);
+            paint.setStyle(Paint.Style.FILL);
+            int r = Math.min(w / 9, h / 8);
+            target(canvas, w / 2, h / 2, r);
+            for (int x : new int[]{w / 8, 7 * w / 8})
+                for (int y : new int[]{h / 6, 3 * h / 4})
+                    target(canvas, x, y, r * 2 / 3);
         }
 
         private void target(Canvas canvas, int x, int y, int r) {

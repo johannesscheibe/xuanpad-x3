@@ -45,6 +45,7 @@ if [[ "$1" == preview ]]; then
   sed -e 's/package="de.lokal.plus"/package="de.lokal.x3preview"/' \
       -e 's/android:name="\./android:name="de.lokal.plus./g' \
       -e 's/android:label="X3 Plus"/android:label="X3 Vorschau"/' \
+      -e 's/android:versionName="[^"]*"/android:versionName="0.9-dev"/' \
       -e '/REQUEST_INSTALL_PACKAGES/d' -e '/<provider /,/\/>/d' \
       "$manifest" > "$out/AndroidManifest.xml"
   manifest="$out/AndroidManifest.xml"

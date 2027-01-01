@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.lokal.plus" android:versionCode="8000" android:versionName="0.8.0">
+    package="de.lokal.plus" android:versionCode="9000" android:versionName="0.9.0">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -11,6 +11,7 @@
         <uses-library android:name="com.hisilicon.android" android:required="false"/>
         <uses-library android:name="com.hisilicon.dtv" android:required="false"/>
         <uses-library android:name="com.hisilicon.android.tvapi" android:required="false"/>
+        <activity android:name=".KeystoneActivity" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".ProjectionActivity" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".StudioActivity" android:process=":studio" android:screenOrientation="landscape" android:exported="false"/>
         <activity android:name=".UsbActivity" android:screenOrientation="landscape" android:exported="false"/>

@@ -264,3 +264,20 @@ Originalmenü. Die Auswahl bleibt gespeichert.
 - **USB** öffnet den eigenen Videoplayer. Langes OK auf einer Videodatei wählt den zweiten Player.
 
 Die Gerätetests liefen mit der separat installierten Vorschau. Das Update der signierten App von 0.7.0 auf 0.8.0 steht noch aus.
+
+## X3 Plus 0.9.0
+
+Die Vorschau bestand den Gerätetest für die Trapezkorrektur. Beide Schreibtests
+bestätigten den geänderten Wert und die Rückkehr zum Ausgangswert. Der Besitzer
+bestätigte anschließend die Korrektur, den Wechsel zu HDMI und die Wiederherstellung.
+Die Speicherung über einen Neustart ist noch offen.
+
+Im Raster verschieben die Pfeiltasten die gewählte Ecke. OK öffnet die Auswahl
+für Ecke, Spiegelung, Speichern und Wiederherstellen. Zurück verwirft den Entwurf.
+X3 sichert vor dem Speichern die bisherigen Werte in den App-Daten.
+Eine Deinstallation löscht diese Sicherung. Bei unterbrochener Änderung zuerst
+in derselben App die Sicherung wiederherstellen.
+
+X3 schreibt beide Gruppen von Eckwerten. Die Klasse für den HiSilicon-Dienst
+lädt X3 aus der vorinstallierten App `com.smart.setting`. Diese App muss
+installiert bleiben. Die Zugriffsrechte stammen weiterhin von X3.
