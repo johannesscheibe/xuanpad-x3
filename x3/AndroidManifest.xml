@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.lokal.plus" android:versionCode="9000" android:versionName="0.9.0">
+    package="de.lokal.plus" android:versionCode="999001" android:versionName="1.0.0-rc.1">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>

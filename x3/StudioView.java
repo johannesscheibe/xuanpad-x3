@@ -50,7 +50,7 @@ final class StudioView extends FrameLayout {
         "Prüfe, ob in dunklen Szenen noch Details sichtbar sind.",
         "Helle Flächen sollten noch feine Abstufungen zeigen.",
         "Die Graustufen sollen weder bläulich noch gelblich wirken.",
-        "Ändert die Lautstärke des Projektors."
+        "OK schaltet den Ton aus oder wieder ein."
     };
     private static final String[] BUTTONS = {
         "Behalten", "Zurücksetzen", "Profil speichern", "Profil laden", "Originalmenü"
@@ -343,6 +343,10 @@ final class StudioView extends FrameLayout {
         }
 
         @Override public boolean onKeyDown(int key, KeyEvent event) {
+            if (index == StudioControls.VOLUME && (key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)) {
+                if (!busy && event.getRepeatCount() == 0) click.accept(index);
+                return true;
+            }
             if (key != KeyEvent.KEYCODE_DPAD_LEFT && key != KeyEvent.KEYCODE_DPAD_RIGHT) {
                 return super.onKeyDown(key, event);
             }

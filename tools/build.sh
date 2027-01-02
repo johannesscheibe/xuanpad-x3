@@ -29,8 +29,8 @@ manifest="$src/AndroidManifest.xml"
 res="$src/res"
 sources=()
 case "$1" in
-  hdmi) sources+=("$root/x3/"{SourceStatus,HdmiInput,HdmiScreen}.java) ;;
-  studio) sources+=("$root/x3/"{StudioActivity,StudioControls,StudioDevice,StudioView,UsbActivity,UsbFiles,UsbPlayer,UsbUpdate}.java) ;;
+  hdmi) sources+=("$root/x3/"{SourceStatus,HdmiInput,HdmiScreen,HdmiControls,StudioControls,StudioDevice,StudioSettings}.java) ;;
+  studio) sources+=("$root/x3/"{StudioActivity,StudioControls,StudioDevice,StudioSettings,StudioView,UsbActivity,UsbFiles,UsbPlayer,UsbUpdate}.java) ;;
   launcher|timing) sources+=("$root/tools/home/HomeActivity.java") ;;
 esac
 out="$root/build/$1"
@@ -45,7 +45,8 @@ if [[ "$1" == preview ]]; then
   sed -e 's/package="de.lokal.plus"/package="de.lokal.x3preview"/' \
       -e 's/android:name="\./android:name="de.lokal.plus./g' \
       -e 's/android:label="X3 Plus"/android:label="X3 Vorschau"/' \
-      -e 's/android:versionName="[^"]*"/android:versionName="0.9-dev"/' \
+      -e 's|@drawable/icon|@drawable/preview_icon|' \
+      -e 's|@drawable/banner|@drawable/preview_banner|' \
       -e '/REQUEST_INSTALL_PACKAGES/d' -e '/<provider /,/\/>/d' \
       "$manifest" > "$out/AndroidManifest.xml"
   manifest="$out/AndroidManifest.xml"

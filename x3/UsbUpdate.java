@@ -49,8 +49,10 @@ final class UsbUpdate {
         for (File dir : context.getExternalFilesDirs(null)) {
             if (dir == null) continue;
             StorageVolume volume = storage.getStorageVolume(dir);
-            if (volume == null || !volume.isRemovable()
-                    || !Environment.MEDIA_MOUNTED.equals(volume.getState())) continue;
+            if (volume == null || !volume.isRemovable()) continue;
+            String state = volume.getState();
+            if (!Environment.MEDIA_MOUNTED.equals(state)
+                    && !Environment.MEDIA_MOUNTED_READ_ONLY.equals(state)) continue;
             String path = dir.getPath();
             int rootEnd = path.lastIndexOf("/Android/data/");
             if (rootEnd <= 0) continue;
@@ -77,7 +79,7 @@ final class UsbUpdate {
         return apk;
     }
 
-    private static void verify(Context context, File apk) throws Rejected {
+    static void verify(Context context, File apk) throws Rejected {
         PackageManager packages = context.getPackageManager();
         // Android 9 fills archive signatures only for GET_SIGNATURES, not GET_SIGNING_CERTIFICATES.
         PackageInfo update = packages.getPackageArchiveInfo(

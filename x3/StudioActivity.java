@@ -13,12 +13,14 @@ import java.util.concurrent.Executors;
 import static de.lokal.plus.StudioControls.*;
 
 public final class StudioActivity extends Activity {
-    private static final String PENDING = "preview";
+    private static final String LAST_AUDIBLE = "lastAudible";
     private static final String[] PROFILES = {"Profil 1", "Profil 2", "Profil 3"};
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private StudioView view;
     private SharedPreferences prefs;
+    private StudioSettings settings;
     private StudioControls controls;
+    private StudioControls.Preview preview;
     private int[] values = UNKNOWN.clone();
     private boolean busy;
     private boolean refresh;
@@ -30,6 +32,7 @@ public final class StudioActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getPreferences(MODE_PRIVATE);
+        settings = new StudioSettings(prefs);
         String path = getIntent().getStringExtra("video");
         view = new StudioView(this, path != null, this::click, this::adjust);
         if (path == null) setContentView(view);
@@ -77,7 +80,8 @@ public final class StudioActivity extends Activity {
             AudioManager audio = getSystemService(AudioManager.class);
             maximum = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
             controls = new StudioControls(new StudioDevice(audio), maximum);
-            return prefs.contains(PENDING) ? "Offene Vorschau. Behalten oder zurücksetzen."
+            preview = new StudioControls.Preview(controls, settings);
+            return settings.pending() ? "Offene Vorschau. Behalten oder zurücksetzen."
                     : !completePicture(controls.read()) ? "Bildwerte unvollständig. Bitte Originalmenü nutzen."
                     : "Pfeile ändern den Wert. Zurück verwirft die Vorschau.";
         });
@@ -115,33 +119,6 @@ public final class StudioActivity extends Activity {
         });
     }
 
-    private boolean save(String key, int[] snapshot) {
-        SharedPreferences.Editor edit = prefs.edit().putBoolean(key, true);
-        for (int i = 0; i < snapshot.length; i++) edit.putInt(key + i, snapshot[i]);
-        return edit.commit();
-    }
-
-    private int[] snapshot(String key) {
-        int[] data = UNKNOWN.clone();
-        for (int i = 0; i < data.length; i++) data[i] = prefs.getInt(key + i, -1);
-        return data;
-    }
-
-    private boolean remember(int[] current, boolean volume) {
-        int[] original = snapshot(PENDING);
-        if (!prefs.contains(PENDING)) original = UNKNOWN.clone();
-        if (volume) {
-            if (original[VOLUME] >= 0) return true;
-            if (current[VOLUME] < 0) return false;
-            original[VOLUME] = current[VOLUME];
-        } else {
-            if (!completePicture(current)) return false;
-            if (completePicture(original)) return true;
-            System.arraycopy(current, 0, original, 0, VOLUME);
-        }
-        return save(PENDING, original);
-    }
-
     private void adjust(int index, int direction) {
         if (busy || controls == null) return;
         run(() -> {
@@ -149,7 +126,7 @@ public final class StudioActivity extends Activity {
             int target = controls.next(index, before[index], direction);
             if (target < 0) return "Wert nicht verfügbar.";
             if (target == before[index]) return "Grenze erreicht.";
-            if (!remember(before, index == VOLUME)) return "Ausgangswerte fehlen. Keine Änderung.";
+            if (!preview.remember(before, index == VOLUME)) return "Ausgangswerte fehlen. Keine Änderung.";
             return controls.set(index, target) ? "Vorschau aktiv. Zurück verwirft die Änderungen."
                     : "Wert nicht bestätigt. Bitte zurücksetzen.";
         });
@@ -157,8 +134,21 @@ public final class StudioActivity extends Activity {
 
     private void click(int index) {
         if (busy) return;
-        if (index == 11) {
-            if (prefs.contains(PENDING)) {
+        if (index == VOLUME && controls != null) {
+            run(() -> {
+                int[] before = controls.read();
+                int current = before[VOLUME];
+                if (current < 0) return "Lautstärke nicht verfügbar.";
+                int target = controls.muteTarget(current, prefs.getInt(LAST_AUDIBLE, 0));
+                if (target < 0) return "Mit → die Lautstärke erhöhen.";
+                if (current > 0 && !prefs.edit().putInt(LAST_AUDIBLE, current).commit())
+                    return "Lautstärke konnte nicht gespeichert werden.";
+                if (!preview.remember(before, true)) return "Lautstärke nicht verfügbar.";
+                if (!controls.set(VOLUME, target)) return "Lautstärke nicht bestätigt.";
+                return current > 0 ? "Ton aus. OK schaltet ihn wieder ein." : "Ton an.";
+            });
+        } else if (index == 11) {
+            if (settings.pending()) {
                 view.render(values, maximum, false, "Zuerst behalten oder zurücksetzen.");
                 return;
             }
@@ -168,7 +158,7 @@ public final class StudioActivity extends Activity {
                 view.render(values, maximum, false, "Originalmenü nicht verfügbar.");
             }
         } else if (index == 7) {
-            run(() -> prefs.edit().remove(PENDING).commit()
+            run(() -> settings.clear()
                     ? "Aktuelle Werte übernommen." : "Speichern fehlgeschlagen.");
         } else if (index == 8) {
             restore(false);
@@ -187,9 +177,9 @@ public final class StudioActivity extends Activity {
                     .setPositiveButton("Überschreiben", (d, i) -> storeProfile(key)).show();
         } else if (store) storeProfile(key);
         else run(() -> {
-            if (!prefs.contains(key)) return key + " ist leer.";
-            int[] target = snapshot(key);
-            if (!completePicture(target) || !remember(controls.read(), false)) return "Bildwerte fehlen.";
+            int[] target = settings.load(key);
+            if (target == null) return key + " ist leer.";
+            if (!completePicture(target) || !preview.remember(controls.read(), false)) return "Bildwerte fehlen.";
             return controls.apply(target) ? key + " als Vorschau geladen." : "Profil unvollständig. Bitte zurücksetzen.";
         });
     }
@@ -198,19 +188,18 @@ public final class StudioActivity extends Activity {
         run(() -> {
             int[] picture = controls.read();
             picture[VOLUME] = -1;
-            return completePicture(picture) && save(key, picture)
+            return completePicture(picture) && settings.save(key, picture)
                     ? key + " gespeichert. Lautstärke bleibt separat." : "Bildprofil nicht gespeichert.";
         });
     }
 
     private void restore(boolean exit) {
         run(() -> {
-            if (!prefs.contains(PENDING)) return "Keine offene Vorschau.";
-            if (controls == null || !controls.apply(snapshot(PENDING))) {
+            if (!settings.pending()) return "Keine offene Vorschau.";
+            if (preview == null || !preview.restore()) {
                 if (exit) runOnUiThread(this::offerExit);
                 return "Rückkehr unbestätigt. Bitte Werte prüfen.";
             }
-            if (!prefs.edit().remove(PENDING).commit()) return "Ausgangswerte aktiv. Speichern fehlgeschlagen.";
             if (exit) runOnUiThread(this::leaveEditor);
             return "Ausgangswerte wiederhergestellt.";
         });
@@ -227,7 +216,7 @@ public final class StudioActivity extends Activity {
     @Override public void onBackPressed() {
         if (player != null && !player.editing()) finish();
         else if (busy) pendingExit = true;
-        else if (prefs.contains(PENDING)) restore(true);
+        else if (settings.pending()) restore(true);
         else leaveEditor();
     }
 

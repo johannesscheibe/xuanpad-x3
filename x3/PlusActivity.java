@@ -40,19 +40,29 @@ public class PlusActivity extends Activity {
     private static final int LIGHT = Color.parseColor("#F8FCFF");
     private static final int YELLOW = Color.parseColor("#FFDB66");
     private static final int BLUE = Color.parseColor("#1F62B0");
-    private static final int BLUE_SOFT = Color.parseColor("#2A5590");
     private static final int BLUE_GLOW = Color.parseColor("#A9D3FF");
     private static final int TEAL = Color.parseColor("#0C7A72");
-    private static final int TEAL_SOFT = Color.parseColor("#13665F");
     private static final int TEAL_GLOW = Color.parseColor("#9CEBDA");
+    private static final int PANEL = Color.parseColor("#16395A");
+    private static final int MUTED = Color.parseColor("#B4CADF");
 
     private float unit;
     private int selected;
     private int entryCount;
+    private LinearLayout home;
+    private LinearLayout extras;
     private TextView heading;
-    private TextView help;
-    private AlertDialog progress;
+    private View hints;
+    private TextView okHint;
+    private View holdKey;
+    private TextView holdHint;
+    private View backHint;
+    private TextView message;
+    private TextView homeKeyState;
+    private AlertDialog activeDialog;
     private HdmiScreen hdmiScreen;
+    private View usbEntry;
+    private View extrasEntry;
     private View updateEntry;
     private boolean resumed;
     private boolean checkingUpdate;
@@ -75,49 +85,45 @@ public class PlusActivity extends Activity {
         DisplayMetrics screen = getResources().getDisplayMetrics();
         unit = Math.min(screen.widthPixels / 1280f, screen.heightPixels / 720f);
 
-        LinearLayout device = column();
-        View usb = source(device, "USB", "USB-Medien", "OK für Videos. OK halten für Dateien und APKs.",
+        home = homePage();
+        extras = extrasPage();
+        FrameLayout pages = new FrameLayout(this);
+        pages.setClipChildren(false);
+        pages.addView(home);
+        pages.addView(extras);
+
+        LinearLayout root = column();
+        root.setClipToPadding(false);
+        root.setPadding(px(48), px(32), px(48), px(28));
+        root.addView(header(), new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, px(56)));
+        LinearLayout.LayoutParams pagesParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
+        pagesParams.setMargins(0, px(20), 0, px(20));
+        root.addView(pages, pagesParams);
+        root.addView(footer(), new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, px(60)));
+        setContentView(root);
+
+        setDelay(getPreferences(MODE_PRIVATE).getInt("delay", isPreview() ? 0 : 100));
+        selected = state == null ? usbEntry.getId() : state.getInt(SELECTED);
+    }
+
+    private LinearLayout homePage() {
+        LinearLayout page = column();
+        LinearLayout sources = row(page, 5);
+        usbEntry = source(sources, "USB", "USB-Medien", "Videos ansehen", "Dateien und APKs",
             image("usb", BLUE_GLOW, BLUE),
             new FrameLayout.LayoutParams(px(340), px(280), Gravity.END | Gravity.BOTTOM),
             BLUE, () -> startActivity(new Intent(this, UsbActivity.class)));
-        usb.setOnLongClickListener(view -> {
+        usbEntry.setOnLongClickListener(view -> {
             openApp("com.hisilicon.explorer");
             return true;
         });
-        LinearLayout deviceRow = row(device);
-        View diagnostics = option(deviceRow, label("Diagnose"), "Diagnose",
-            "Zeigt USB, ADB, HDMI und Systemdaten. Export auf USB möglich.", "diagnostics",
-            BLUE_SOFT, BLUE_GLOW, BLUE, this::readDiagnostics);
-        option(deviceRow, label("Start-App"), "Start-App",
-            "Legt fest, welche App nach dem Einschalten erscheint.", "start_app",
-            BLUE_SOFT, BLUE_GLOW, BLUE,
-            () -> openSetting("com.smart.setting.ejian.BootStartActivity"));
-        View apps = option(deviceRow, label("Apps"), "Apps verwalten",
-            "OK öffnet die App-Liste. OK halten für Herstellerdienste.", "apps",
-            BLUE_SOFT, BLUE_GLOW, BLUE,
-            () -> launch(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), USE_ORIGINAL));
-        apps.setOnLongClickListener(view -> {
-            showVendorApps();
-            return true;
-        });
-        View original = option(deviceRow, label("Original"), "Originalmenü",
-            "OK öffnet das Originalmenü. OK halten für die Home-Taste.", "original",
-            BLUE_SOFT, BLUE_GLOW, BLUE,
-            () -> launch(new Intent(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_HOME)
-                .setClassName("com.launcher", "com.launcher.MainActivity")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                "Halte OK auf Original, wähle Aus und drücke Home."));
-        original.setOnLongClickListener(view -> {
-            showHomeSettings();
-            return true;
-        });
-
-        LinearLayout picture = column();
         FrameLayout.LayoutParams portParams = new FrameLayout.LayoutParams(
             px(300), px(150), Gravity.END | Gravity.TOP);
         portParams.setMargins(0, px(28), px(28), 0);
-        View hdmi = source(picture, "HDMI", "HDMI und Quellen", "OK öffnet HDMI. OK halten für die Quellenwahl.",
+        View hdmi = source(sources, "HDMI", "HDMI und Quellen", "HDMI öffnen · ↑ für Bild und Ton", "Quelle wählen",
             image("hdmi", TEAL_GLOW, TEAL), portParams,
             TEAL, () -> {
                 hdmiScreen = new HdmiScreen(this);
@@ -127,64 +133,102 @@ public class PlusActivity extends Activity {
             launch(new Intent("project.action.source").setPackage("com.smart.mware"), "Nutze die Quellentaste.");
             return true;
         });
-        LinearLayout pictureRow = row(picture);
-        View projector = option(pictureRow, label("Fokus"), "Fokus",
-            "Mit ↑ und ↓ scharfstellen. OK halten für Projektoreinstellungen.", "projector",
-            TEAL_SOFT, TEAL_GLOW, TEAL, () -> startActivity(new Intent(this, ProjectionActivity.class)));
-        projector.setOnLongClickListener(v -> {
+
+        LinearLayout tools = row(page, 3);
+        View focus = tool(tools, "Fokus", "Fokus", "Bild scharfstellen", "Projektoreinstellungen",
+            "projector", () -> startActivity(new Intent(this, ProjectionActivity.class)));
+        focus.setOnLongClickListener(view -> {
             openApp("com.smart.setting");
             return true;
         });
-        View keystone = option(pictureRow, label("Trapez"), "Trapezkorrektur",
-            "OK öffnet den Editor. OK halten für das Herstellermenü.", "keystone",
-            TEAL_SOFT, TEAL_GLOW, TEAL,
-            () -> startActivity(new Intent(this, KeystoneActivity.class)));
-        keystone.setOnLongClickListener(v -> {
+        View keystone = tool(tools, "Trapez", "Trapezkorrektur", "Bildecken ausrichten", "Herstellermenü",
+            "keystone", () -> startActivity(new Intent(this, KeystoneActivity.class)));
+        keystone.setOnLongClickListener(view -> {
             launch(ProjectionActivity.keystone(), USE_ORIGINAL);
             return true;
         });
-        View studio = option(pictureRow, label("Bild + Ton"), "Bild und Ton",
-            "OK öffnet das Testbild. OK halten für das Originalmenü.", "picture_mode",
-            TEAL_SOFT, TEAL_GLOW, TEAL,
-            () -> startActivity(new Intent(this, StudioActivity.class)));
+        View studio = tool(tools, "Bild + Ton", "Bild und Ton", "Mit Testbild einstellen", "Herstellermenü",
+            "picture_mode", () -> startActivity(new Intent(this, StudioActivity.class)));
         studio.setOnLongClickListener(view -> {
             openSetting("project.setting.action.picture_mode");
             return true;
         });
+        extrasEntry = tool(tools, "Extras", "Extras", isPreview() ? "Diagnose, Apps und Startverhalten"
+                : "Update, Diagnose, Apps und Startverhalten", null,
+            "extras", () -> open(updateEntry));
 
-        usb.setNextFocusDownId(diagnostics.getId());
-        diagnostics.setNextFocusUpId(usb.getId());
-        hdmi.setNextFocusDownId(projector.getId());
+        usbEntry.setNextFocusDownId(focus.getId());
+        hdmi.setNextFocusDownId(studio.getId());
+        return page;
+    }
 
-        LinearLayout main = new LinearLayout(this);
-        main.setClipChildren(false);
-        main.addView(device, new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.MATCH_PARENT, 672));
-        LinearLayout.LayoutParams pictureParams = new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.MATCH_PARENT, 500);
-        pictureParams.leftMargin = px(28);
-        main.addView(picture, pictureParams);
+    private LinearLayout extrasPage() {
+        LinearLayout page = column();
+        LinearLayout care = row(page, 1);
+        if (isPreview()) {
+            updateEntry = extra(care, "Beenden", "Vorschau " + UsbUpdate.installed(this, 0).versionName,
+                "Vorschau schließen", null, "close", this::finish);
+        } else {
+            updateEntry = extra(care, "Update",
+                "Version " + UsbUpdate.installed(this, 0).versionName,
+                UsbUpdate.FILE_NAME + " vom USB-Stick installieren", null, "update", this::startUpdate);
+        }
+        extra(care, "Diagnose", "USB, ADB, HDMI und System",
+            "Systemdaten lesen und auf USB speichern", null, "diagnostics", this::readDiagnostics);
 
-        LinearLayout root = column();
-        root.setClipToPadding(false);
-        root.setPadding(px(40), px(28), px(40), px(36));
-        root.addView(header(), new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, px(128)));
-        root.addView(main, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        setContentView(root);
-        usb.setNextFocusUpId(updateEntry.getId());
-        hdmi.setNextFocusUpId(updateEntry.getId());
-        updateEntry.setNextFocusDownId(hdmi.getId());
+        LinearLayout start = row(page, 1);
+        extra(start, "Start-App", "Erscheint nach dem Einschalten",
+            "Start-App festlegen", null, "start_app",
+            () -> openSetting("com.smart.setting.ejian.BootStartActivity"));
+        homeKeyState = text("", 24, "sans-serif");
+        extra(start, "Home-Taste", homeKeyState,
+            "Rückkehr zu X3 einstellen", null, "home", this::showHomeSettings);
 
-        setDelay(getPreferences(MODE_PRIVATE).getInt("delay", isPreview() ? 0 : 100));
-        selected = state == null ? usb.getId() : state.getInt(SELECTED);
+        LinearLayout system = row(page, 1);
+        View apps = extra(system, "Apps", "Installierte Apps verwalten",
+            "App-Liste öffnen", "Herstellerdienste", "apps",
+            () -> launch(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), USE_ORIGINAL));
+        apps.setOnLongClickListener(view -> {
+            showVendorApps();
+            return true;
+        });
+        extra(system, "Original", "Startmenü des Herstellers",
+            "Originalmenü öffnen", null, "original",
+            () -> launch(new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .setClassName("com.launcher", "com.launcher.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                "Stelle Home-Taste auf Aus und drücke Home."));
+        return page;
     }
 
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        findViewById(selected).requestFocusFromTouch();
+        View entry = findViewById(selected);
+        open(entry == null ? usbEntry : entry);
+    }
+
+    private void open(View entry) {
+        boolean inExtras = extras.findViewById(entry.getId()) != null;
+        LinearLayout shown = inExtras ? extras : home;
+        LinearLayout hidden = inExtras ? home : extras;
+        heading.setText(inExtras ? "Extras" : isPreview() ? "X3 Vorschau" : "X3 Plus");
+        backHint.setVisibility(inExtras ? View.VISIBLE : View.GONE);
+        // Focus moves first. Android refocuses the first visible entry when a focused page disappears.
+        shown.setVisibility(View.VISIBLE);
+        entry.requestFocusFromTouch();
+        hidden.setVisibility(View.GONE);
+    }
+
+    @Override public void onBackPressed() {
+        if (extras.getVisibility() == View.VISIBLE) open(extrasEntry);
+        else if (delay > 0) {
+            activeDialog = new AlertDialog.Builder(this).setTitle("X3 beenden?")
+                .setMessage("Die Home-Taste öffnet dann das Originalmenü, bis du X3 erneut startest.")
+                .setNegativeButton("Bleiben", null)
+                .setPositiveButton("Beenden", (dialog, button) -> finish()).show();
+        } else super.onBackPressed();
     }
 
     @Override protected void onPause() {
@@ -195,7 +239,9 @@ public class PlusActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (activeDialog != null) activeDialog.dismiss();
         if (hdmiScreen != null && hdmiScreen.isShowing()) hdmiScreen.dismiss();
+        if (extras.getVisibility() == View.VISIBLE) open(extrasEntry);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -204,101 +250,130 @@ public class PlusActivity extends Activity {
     }
 
     private View header() {
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleRow.setClipChildren(false);
-        heading = text("", 50, "sans-serif-black");
-        heading.setIncludeFontPadding(false);
-        titleRow.addView(heading, new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(px(44), px(44));
-        markParams.rightMargin = px(12);
-        titleRow.addView(image("mark", LIGHT, LIGHT), markParams);
-        titleRow.addView(text(isPreview() ? "X3 Vorschau" : "X3 Plus", 32, "sans-serif-medium"));
-        updateEntry = updateButton();
-        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, px(60));
-        updateParams.leftMargin = px(24);
-        titleRow.addView(updateEntry, updateParams);
-
-        help = text("", 30, "sans-serif-medium");
-        help.setGravity(Gravity.CENTER_VERTICAL);
-        help.setSingleLine();
-        help.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-
-        LinearLayout header = column();
-        header.addView(titleRow);
-        header.addView(help, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, px(46)));
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(px(40), px(40));
+        markParams.rightMargin = px(14);
+        header.addView(image("mark", LIGHT, LIGHT), markParams);
+        heading = text("", 36, "sans-serif-medium");
+        header.addView(heading);
         return header;
+    }
+
+    private View footer() {
+        LinearLayout keys = new LinearLayout(this);
+        keys.setGravity(Gravity.CENTER_VERTICAL);
+        keys.addView(key("OK"));
+        okHint = hint(keys);
+        holdKey = key("OK halten");
+        keys.addView(holdKey);
+        holdHint = hint(keys);
+        keys.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
+        LinearLayout back = new LinearLayout(this);
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.addView(key("Zurück"));
+        hint(back).setText("Startseite");
+        keys.addView(back);
+        backHint = back;
+        hints = keys;
+
+        message = text("", 24, "sans-serif-medium");
+        message.setGravity(Gravity.CENTER_VERTICAL);
+        message.setMaxLines(2);
+        message.setPadding(px(20), 0, px(20), 0);
+        message.setVisibility(View.GONE);
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        FrameLayout footer = new FrameLayout(this);
+        footer.addView(hints);
+        footer.addView(message);
+        return footer;
+    }
+
+    private TextView key(String name) {
+        TextView key = text(name, 22, "sans-serif-medium");
+        key.setBackground(slab(PANEL, 8));
+        key.setPadding(px(12), px(5), px(12), px(5));
+        return key;
+    }
+
+    private TextView hint(LinearLayout parent) {
+        TextView hint = text("", 24, "sans-serif");
+        hint.setTextColor(MUTED);
+        hint.setSingleLine();
+        hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(px(12), 0, px(32), 0);
+        parent.addView(hint, params);
+        return hint;
     }
 
     private boolean isPreview() {
         return "de.lokal.x3preview".equals(getPackageName());
     }
 
-    private View updateButton() {
-        LinearLayout button = new LinearLayout(this);
-        button.setGravity(Gravity.CENTER_VERTICAL);
-        button.setPadding(px(18), 0, px(20), 0);
-        if (isPreview()) {
-            button.addView(label("Beenden"));
-            entry(button, "Vorschau beenden", "Schließt die Vorschau.", BLUE_SOFT, 18, 1.06f, this::finish);
-            return button;
-        }
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(px(34), px(34));
-        iconParams.rightMargin = px(12);
-        button.addView(image("update", BLUE_GLOW, BLUE), iconParams);
-        button.addView(label("Update"));
-        entry(button, "X3 Plus aktualisieren",
-            "Installiert " + UsbUpdate.FILE_NAME + " vom USB-Stick. Aktuell ist Version "
-                + UsbUpdate.installed(this, 0).versionName + ".",
-            BLUE_SOFT, 18, 1.06f, this::startUpdate);
-        return button;
-    }
-
-    private View source(LinearLayout parent, String label, String name, String description,
+    private View source(LinearLayout parent, String label, String name, String ok, String hold,
                         ImageView illustration, FrameLayout.LayoutParams illustrationParams,
                         int fill, Runnable action) {
         FrameLayout tile = new FrameLayout(this);
         tile.addView(illustration, illustrationParams);
-        TextView title = text(label, 100, "sans-serif-black");
+        TextView title = text(label, 92, "sans-serif-black");
         title.setIncludeFontPadding(false);
         FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.START | Gravity.BOTTOM);
-        titleParams.setMargins(px(28), 0, 0, px(12));
+        titleParams.setMargins(px(28), 0, 0, px(14));
         tile.addView(title, titleParams);
-        entry(tile, name, description, fill, 24, 1.02f, action);
-        parent.addView(tile, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 8));
+        entry(parent, tile, name, ok, hold, fill, 24, 1.02f, action);
         return tile;
     }
 
-    private View option(LinearLayout parent, TextView label, String name, String description,
-                        String icon, int fill, int glow, int focusedIcon, Runnable action) {
-        LinearLayout tile = column();
-        tile.setGravity(Gravity.CENTER);
-        tile.addView(image(icon, glow, focusedIcon), new LinearLayout.LayoutParams(px(84), px(84)));
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        labelParams.topMargin = px(14);
-        tile.addView(label, labelParams);
-        entry(tile, name, description, fill, 18, 1.06f, action);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        if (parent.getChildCount() > 0) params.leftMargin = px(12);
-        parent.addView(tile, params);
+    private View tool(LinearLayout parent, String label, String name, String ok, String hold,
+                      String icon, Runnable action) {
+        FrameLayout tile = new FrameLayout(this);
+        tile.setPadding(px(24), px(24), px(24), px(18));
+        tile.addView(image(icon, BLUE_GLOW, BLUE), new FrameLayout.LayoutParams(
+            px(68), px(68), Gravity.START | Gravity.TOP));
+        tile.addView(text(label, 32, "sans-serif-medium"), new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.START | Gravity.BOTTOM));
+        entry(parent, tile, name, ok, hold, PANEL, 18, 1.04f, action);
         return tile;
     }
 
-    private void entry(View tile, String name, String description, int fill, int radius,
-                       float focusedScale, Runnable action) {
+    private View extra(LinearLayout parent, String name, String detail, String ok, String hold,
+                       String icon, Runnable action) {
+        return extra(parent, name, text(detail, 24, "sans-serif"), ok, hold, icon, action);
+    }
+
+    private View extra(LinearLayout parent, String name, TextView detail, String ok, String hold,
+                       String icon, Runnable action) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(px(28), 0, px(24), 0);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(px(64), px(64));
+        iconParams.rightMargin = px(24);
+        tile.addView(image(icon, BLUE_GLOW, BLUE), iconParams);
+        LinearLayout labels = column();
+        labels.setDuplicateParentStateEnabled(true);
+        labels.addView(text(name, 32, "sans-serif-medium"));
+        detail.setTextColor(focusColors(MUTED, INK));
+        detail.setSingleLine();
+        labels.addView(detail);
+        tile.addView(labels, new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        entry(parent, tile, name, ok, hold, PANEL, 18, 1.02f, action);
+        return tile;
+    }
+
+    private void entry(LinearLayout parent, View tile, String name, String ok, String hold,
+                       int fill, int radius, float focusedScale, Runnable action) {
         tile.setId(++entryCount);
         tile.setContentDescription(name);
-        tile.setTag(description);
+        tile.setTag(new String[]{ok, hold});
         tile.setBackground(background(fill, radius));
-        tile.setFocusable(true);
+        tile.setFocusableInTouchMode(true);
         tile.setOnFocusChangeListener((view, focused) -> {
             if (focused) {
                 selected = view.getId();
@@ -311,28 +386,39 @@ public class PlusActivity extends Activity {
             selected = view.getId();
             action.run();
         });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+        if (parent.getChildCount() > 0) params.leftMargin = px(20);
+        parent.addView(tile, params);
     }
 
     private void showHelp() {
-        View entry = findViewById(selected);
-        heading.setText(entry.getContentDescription());
-        help.setText((String) entry.getTag());
-        help.setTextColor(LIGHT);
-        help.setBackground(null);
-        help.setPadding(0, 0, 0, 0);
+        String[] actions = (String[]) findViewById(selected).getTag();
+        okHint.setText(actions[0]);
+        holdHint.setText(actions[1]);
+        int hold = actions[1] == null ? View.GONE : View.VISIBLE;
+        holdKey.setVisibility(hold);
+        holdHint.setVisibility(hold);
+        message.setVisibility(View.GONE);
+        hints.setVisibility(View.VISIBLE);
     }
 
-    private void showError(String message) {
-        help.setText(message);
-        help.setTextColor(INK);
-        help.setBackground(slab(YELLOW, 10));
-        help.setPadding(px(16), 0, px(16), 0);
+    private void showMessage(String value, int fill, int color) {
+        message.setText(value);
+        message.setTextColor(color);
+        message.setBackground(slab(fill, 12));
+        hints.setVisibility(View.GONE);
+        message.setVisibility(View.VISIBLE);
+    }
+
+    private void showError(String value) {
+        showMessage(value, YELLOW, INK);
     }
 
     private void readDiagnostics() {
         AlertDialog loading = new AlertDialog.Builder(this)
             .setMessage("Lese Systemdaten …").show();
-        progress = loading;
+        activeDialog = loading;
         new Thread(() -> {
             Diagnostics report = new Diagnostics(getApplicationContext());
             runOnUiThread(() -> {
@@ -347,7 +433,7 @@ public class PlusActivity extends Activity {
         String[] sections = {"USB und ADB", "Android-Einrichtung", "Systeminformationen",
             "HDMI und Quellen", "Bericht auf USB speichern"};
         String[] pages = {report.usb, report.setup, report.system, report.sources};
-        new AlertDialog.Builder(this)
+        activeDialog = new AlertDialog.Builder(this)
             .setTitle("Diagnose")
             .setItems(sections, (dialog, index) -> {
                 if (index < pages.length) {
@@ -361,7 +447,7 @@ public class PlusActivity extends Activity {
     }
 
     private void showDiagnosticPage(Diagnostics report, String title, String message) {
-        new AlertDialog.Builder(this)
+        activeDialog = new AlertDialog.Builder(this)
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton("Zurück", (dialog, button) -> showDiagnostics(report))
@@ -372,7 +458,7 @@ public class PlusActivity extends Activity {
     private void exportDiagnostics(Diagnostics report) {
         AlertDialog saving = new AlertDialog.Builder(this)
             .setMessage("Speichere Bericht …").setCancelable(false).show();
-        progress = saving;
+        activeDialog = saving;
         new Thread(() -> {
             String result = report.export(getApplicationContext());
             runOnUiThread(() -> {
@@ -392,8 +478,7 @@ public class PlusActivity extends Activity {
             return;
         }
         checkingUpdate = true;
-        showHelp();
-        help.setText("Prüfe " + UsbUpdate.FILE_NAME + " auf dem Stick …");
+        showMessage("Prüfe " + UsbUpdate.FILE_NAME + " auf dem Stick …", PANEL, LIGHT);
         new Thread(() -> {
             String error = null;
             try {
@@ -402,6 +487,8 @@ public class PlusActivity extends Activity {
                 error = e.getMessage();
             } catch (SecurityException e) {
                 error = "Zugriff verweigert. Öffne X3-Plus.apk im USB-Dateimanager.";
+            } catch (RuntimeException e) {
+                error = "Update konnte nicht geprüft werden. Prüfe den Stick und versuche es erneut.";
             }
             String result = error;
             runOnUiThread(() -> finishUpdateCheck(result));
@@ -473,7 +560,7 @@ public class PlusActivity extends Activity {
             }
             labels[i] = packages[i] + " · " + state;
         }
-        new AlertDialog.Builder(this)
+        activeDialog = new AlertDialog.Builder(this)
             .setTitle("Herstellerdienste · App-Details öffnen")
             .setItems(labels, (dialog, index) -> {
                 Uri uri = Uri.fromParts("package", packages[index], null);
@@ -517,14 +604,14 @@ public class PlusActivity extends Activity {
         } catch (ActivityNotFoundException e) {
             showError("Das Menü fehlt auf diesem Gerät. " + recovery);
         } catch (SecurityException e) {
-            showError("Das Menü ist für X3 Plus gesperrt. " + recovery);
+            showError("Das Menü ist für X3 gesperrt. " + recovery);
         }
     }
 
     private void showHomeSettings() {
         int checked = delay == 100 ? 0 : delay == 450 ? 1 : 2;
-        new AlertDialog.Builder(this)
-            .setTitle("Rückkehr zu X3 Plus per Home-Taste")
+        activeDialog = new AlertDialog.Builder(this)
+            .setTitle("Rückkehr zu X3 per Home-Taste")
             .setSingleChoiceItems(new String[]{"100 ms", "450 ms", "Aus"}, checked, (dialog, index) -> {
                 setDelay(HOME_DELAYS[index]);
                 getPreferences(MODE_PRIVATE).edit().putInt("delay", delay).apply();
@@ -542,10 +629,11 @@ public class PlusActivity extends Activity {
             unregisterReceiver(receiver);
         }
         delay = next;
+        homeKeyState.setText(delay > 0 ? "Rückkehr nach " + delay + " ms" : "Rückkehr ist aus");
     }
 
     @Override protected void onDestroy() {
-        if (progress != null) progress.dismiss();
+        if (activeDialog != null) activeDialog.dismiss();
         handler.removeCallbacks(returnHome);
         if (delay > 0) unregisterReceiver(receiver);
         super.onDestroy();
@@ -558,18 +646,14 @@ public class PlusActivity extends Activity {
         return column;
     }
 
-    private LinearLayout row(LinearLayout parent) {
+    private LinearLayout row(LinearLayout parent, int weight) {
         LinearLayout row = new LinearLayout(this);
         row.setClipChildren(false);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 5);
-        params.topMargin = px(20);
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, weight);
+        if (parent.getChildCount() > 0) params.topMargin = px(20);
         parent.addView(row, params);
         return row;
-    }
-
-    private TextView label(String value) {
-        return text(value, 29, "sans-serif-medium");
     }
 
     private TextView text(String value, int size, String family) {

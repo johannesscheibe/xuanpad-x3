@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.SurfaceTexture;
 import android.media.MediaPlayer;
+import android.net.Uri;
+import java.io.File;
 import android.view.Surface;
 import android.view.TextureView;
 import java.io.IOException;
@@ -79,11 +81,13 @@ final class UsbPlayer extends FrameLayout {
             standard.setOnErrorListener(this::error);
             standard.setOnPreparedListener(this::prepared);
             standard.setOnCompletionListener(this::completed);
-            standard.setVideoPath(path);
+            standard.setVideoURI(Uri.fromFile(new File(path)));
         }
     }
 
     private boolean error(MediaPlayer mp, int what, int extra) {
+        if (released) return true;
+        setKeepScreenOn(false);
         ready = false;
         removeCallbacks(hide);
         info.setVisibility(VISIBLE);
@@ -93,9 +97,11 @@ final class UsbPlayer extends FrameLayout {
 
     private void startVideo() {
         if (standard != null) standard.start(); else video.start();
+        setKeepScreenOn(true);
     }
 
     private void pausePlayback() {
+        setKeepScreenOn(false);
         if (standard != null) standard.pause(); else video.pause();
     }
 
@@ -112,6 +118,7 @@ final class UsbPlayer extends FrameLayout {
     }
 
     private void prepared(MediaPlayer mp) {
+        if (released || (texture != null && mp != video)) return;
         ready = true;
         fit();
         if (position > 0) seekTo(position);
@@ -120,6 +127,8 @@ final class UsbPlayer extends FrameLayout {
     }
 
     private void completed(MediaPlayer mp) {
+        if (released || (texture != null && mp != video)) return;
+        setKeepScreenOn(false);
         play = false;
         position = 0;
         seekTo(0);
@@ -140,6 +149,7 @@ final class UsbPlayer extends FrameLayout {
     }
 
     private void stopTexture() {
+        setKeepScreenOn(false);
         ready = false;
         if (video != null) video.release();
         video = null;
@@ -180,6 +190,7 @@ final class UsbPlayer extends FrameLayout {
     }
 
     void release() {
+        setKeepScreenOn(false);
         removeCallbacks(hide);
         released = true;
         ready = false;
@@ -195,7 +206,12 @@ final class UsbPlayer extends FrameLayout {
                 && key != KeyEvent.KEYCODE_MEDIA_PAUSE) return false;
         if (!ready || event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return true;
         if (jump) {
-            position = UsbFiles.seek(currentPosition(), duration(), key == KeyEvent.KEYCODE_DPAD_RIGHT);
+            int next = UsbFiles.seek(currentPosition(), duration(), key == KeyEvent.KEYCODE_DPAD_RIGHT);
+            if (next < 0) {
+                showInfo();
+                return true;
+            }
+            position = next;
             seekTo(position);
         } else {
             play = key == KeyEvent.KEYCODE_MEDIA_PLAY || (key != KeyEvent.KEYCODE_MEDIA_PAUSE && !play);
@@ -213,8 +229,11 @@ final class UsbPlayer extends FrameLayout {
         if (!ready) return;
         if (editing()) { hideInfo(); return; }
         info.setVisibility(VISIBLE);
-        info.setText((texture == null ? "" : "Player 2   ·   ") + time(position) + " / " + time(duration())
-                + (play ? "    OK Pause" : "    OK Abspielen") + "    ← 10 s →    ↑ Bild und Ton");
+        int length = duration();
+        info.setText((texture == null ? "" : "Player 2   ·   ") + time(position)
+                + (length > 0 ? " / " + time(length) : "    Dauer unbekannt")
+                + (play ? "    OK Pause" : "    OK Abspielen")
+                + (length > 0 ? "    ← 10 s →" : "") + "    ↑ Bild und Ton");
         if (play) postDelayed(hide, 3500);
     }
 

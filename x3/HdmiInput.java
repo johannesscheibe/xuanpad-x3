@@ -53,7 +53,8 @@ final class HdmiInput {
         Object signal = api.getMethod("getSignalStatus").invoke(source);
         Object cleared = api.getMethod("clearVideoDisplay", displayType).invoke(source, display);
         Object bound = api.getMethod("setVideoDisplay", displayType).invoke(source, display);
-        return "Start " + selectionCode + " · Signal " + signal + " · Lösen " + cleared + " · Binden " + bound;
+        log.accept("Start " + selectionCode + " · Signal " + signal + " · Lösen " + cleared + " · Binden " + bound);
+        return Integer.valueOf(0).equals(bound) ? "HDMI-Anzeige neu verbunden" : "HDMI-Verbindung fehlgeschlagen";
     }
 
     String close() {

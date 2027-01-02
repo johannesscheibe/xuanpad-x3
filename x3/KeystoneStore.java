@@ -4,10 +4,10 @@ final class KeystoneStore {
     interface Port {
         String get(String key);
         boolean pending();
-        boolean save(Keystone values);
-        boolean finish();
+        boolean begin(Keystone values);
+        boolean finish(Keystone newBackup);
         String recovery();
-        boolean record(String value);
+        boolean clearProbe();
         void connect(boolean vendor) throws ReflectiveOperationException;
         void write(String key, String value, boolean vendor) throws ReflectiveOperationException;
     }
@@ -48,27 +48,26 @@ final class KeystoneStore {
 
     static String apply(Port port, Keystone original, Keystone target, boolean restoring) {
         try {
-            if (!restoring) {
-                if (port.pending()) return "Zuerst die Sicherung wiederherstellen.";
-                if (!original.encode().equals(read(port).encode()))
-                    return "Eckwerte haben sich geändert. Bitte neu prüfen.";
-            }
+            if (!restoring && port.pending()) return "Zuerst die Sicherung wiederherstellen.";
+            if (!restoring && original == null) return "Ausgangswerte fehlen. Keine Änderung.";
+            if (original != null && !original.encode().equals(read(port).encode()))
+                return "Eckwerte haben sich geändert. Bitte neu prüfen.";
             if (port.recovery() != null) return "Zuerst den Testwert zurücksetzen.";
             port.connect(false);
             port.connect(true);
-            if (!restoring && !port.save(original)) return "Sicherung fehlgeschlagen. Keine Änderung.";
+            if (!restoring && !port.begin(original)) return "Sicherung fehlgeschlagen. Keine Änderung.";
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             String detail = e instanceof IllegalStateException ? e.getMessage() : e.getClass().getSimpleName();
             return "Keine Änderung.\n" + detail;
         }
         try {
             write(port, target);
-            if (!port.finish()) return "Werte gelesen. Sicherungsstatus prüfen.";
+            if (!port.finish(restoring ? null : original)) return "Werte gelesen. Sicherungsstatus prüfen.";
             return "Eckwerte bestätigt. Bitte Projektion prüfen.";
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             String detail = e instanceof IllegalStateException && e.getMessage() != null
                     ? e.getMessage() : "Aktualisierung";
-            if (restoring) return "Wiederherstellung fehlgeschlagen. Sicherung bleibt erhalten. " + detail;
+            if (original == null) return "Wiederherstellung fehlgeschlagen. Sicherung bleibt erhalten. " + detail;
             try {
                 boolean unchanged;
                 try {
@@ -77,7 +76,9 @@ final class KeystoneStore {
                     unchanged = false;
                 }
                 if (!unchanged) write(port, original);
-                if (port.finish()) return "Speichern fehlgeschlagen · " + detail + "\nAusgangswerte bestätigt.";
+                if (restoring) return "Wiederherstellung fehlgeschlagen · " + detail
+                        + "\nAusgangswerte bestätigt. Sicherung bleibt erhalten.";
+                if (port.finish(null)) return "Speichern fehlgeschlagen · " + detail + "\nAusgangswerte bestätigt.";
             } catch (ReflectiveOperationException | RuntimeException | LinkageError rollback) {
                 // Keep the saved corners for an explicit recovery attempt.
             }

@@ -80,27 +80,28 @@ public final class UsbActivity extends Activity {
                 if (target == null && sticks.size() == 1) current = base = sticks.get(0);
                 if (base != null && !sticks.contains(base)) throw new IOException();
                 List<File> entries = current == null ? sticks : UsbFiles.list(current);
+                List<String> names = new ArrayList<>();
+                for (File file : entries)
+                    names.add((file.isDirectory() ? "Ordner    " : "▶    ") + file.getName());
                 File drive = base, dir = current;
                 runOnUiThread(() -> {
                     if (token != generation) return;
                     multiple = sticks.size() > 1;
-                    show(token, drive, dir, entries, selected, null);
+                    show(token, drive, dir, entries, names, selected, null);
                 });
-            } catch (IOException | SecurityException e) {
-                runOnUiThread(() -> show(token, null, null, new ArrayList<>(), null, "Stick nicht lesbar"));
+            } catch (IOException | SecurityException | IllegalArgumentException e) {
+                runOnUiThread(() -> show(token, null, null, new ArrayList<>(), new ArrayList<>(), null, "Stick nicht lesbar"));
             }
         });
     }
 
-    private void show(int token, File drive, File dir, List<File> entries, File selected, String error) {
+    private void show(int token, File drive, File dir, List<File> entries, List<String> names, File selected, String error) {
         if (token != generation || isDestroyed() || isFinishing()) return;
         root = drive;
         folder = dir;
         String label = dir == null ? "Stick wählen" : dir.equals(root) ? "Videos" : dir.getName();
         if (entries.isEmpty()) label = dir == null ? "Kein Stick gefunden" : "Keine Videos im Ordner";
         title.setText("USB   ·   " + (error == null ? label : error));
-        List<String> names = new ArrayList<>();
-        for (File file : entries) names.add((file.isDirectory() ? "Ordner    " : "▶    ") + file.getName());
         names.add("Neu einlesen");
         names.add("Bild und Ton mit Testbild");
         list.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {

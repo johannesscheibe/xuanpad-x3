@@ -60,16 +60,17 @@ affect other settings. Keep the original menu available.
 
 ## 1.0 offline acceptance
 
-Test on the original projector with the remote, no network, no account
-and no connected computer. Record each dependency that still needs a
-vendor app. Keep [thermal protection](android.md#cooling) enabled.
+Follow the [RC test and recovery steps](offline.md#abnahme-für-x3-plus-10)
+on the original projector with the remote, no network, no account and no
+connected computer. Keep [thermal protection](android.md#cooling) enabled.
 
 - [ ] Cold boot, Home and recovery after a power cycle work without visiting the vendor launcher.
 - [ ] Browse USB media, play, pause, seek and return to X3.
 - [ ] Switch HDMI sources and recover after disconnecting a source.
 - [ ] Control picture, sound, focus and geometry directly from X3.
 - [ ] Save and restore profiles and recover from a failed adjustment.
-- [ ] Export diagnostics and install a signed USB update while preserving settings.
+- [ ] Export diagnostics to USB and check the file on the stick.
+- [ ] With the release package, install a signed USB update and check that settings survive. The preview has no installer.
 - [ ] Verify normal cooling, warnings and shutdown. Document the offline recovery procedure.
 
 Track firmware and boot ownership separately in the [system plan](plan.md).

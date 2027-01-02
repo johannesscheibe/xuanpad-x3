@@ -6,12 +6,18 @@ on:
     paths:
       - 'x3/**'
       - 'tools/build.sh'
+      - 'tools/check-x3.sh'
+      - 'tools/Sign.java'
+      - 'tools/tests/**'
       - '.github/workflows/x3.yml'
   pull_request:
     branches: [main]
     paths:
       - 'x3/**'
       - 'tools/build.sh'
+      - 'tools/check-x3.sh'
+      - 'tools/Sign.java'
+      - 'tools/tests/**'
       - '.github/workflows/x3.yml'
 
 permissions:
@@ -24,39 +30,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Test release tooling
-        run: python3 -m unittest x3.test_release
       - name: Prepare Android SDK
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           echo "ANDROID_PLATFORM_JAR=$ANDROID_HOME/platforms/android-28/android.jar" >> "$GITHUB_ENV"
           echo "ANDROID_BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-28" "build-tools;34.0.0"
-      - name: Test picture controls, USB, focus and HDMI
+      - name: Test X3 Plus and verify Android packages
         run: |
-          javac --release 8 -cp "$ANDROID_PLATFORM_JAR" -d build/tests x3/{StudioControls,UsbFiles,FocusProbe}{,Test}.java x3/FocusKeys.java x3/HdmiInput.java x3/Keystone{,Test,Probe,Store,StoreTest}.java tools/tests/hdmi/*.java
-          java -cp build/tests de.lokal.plus.KeystoneTest
-          java -cp build/tests de.lokal.plus.KeystoneStoreTest
-          java -cp build/tests de.lokal.plus.FocusProbeTest
-          java -cp "build/tests:$ANDROID_PLATFORM_JAR" de.lokal.plus.HdmiInputTest
-          java -cp build/tests de.lokal.plus.StudioControlsTest
-          java -cp build/tests de.lokal.plus.UsbFilesTest
-      - name: Build and verify package
-        run: |
-          tag=v0.9.0
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then tag="$GITHUB_REF_NAME"; fi
-          code=$(python3 -c 'from x3.release import version; import sys; print(version(sys.argv[1])[0])' "$tag")
-          bash tools/build.sh plus --unsigned build/release "$code" "${tag#v}"
-          apk=build/release/aligned.apk
-          "$ANDROID_BUILD_TOOLS/zipalign" -c 4 "$apk"
-          "$ANDROID_BUILD_TOOLS/aapt" dump badging "$apk" > build/badging.txt
-          grep -F "package: name='de.lokal.plus' versionCode='$code' versionName='${tag#v}' " build/badging.txt
-          grep -F "leanback-launchable-activity: name='de.lokal.plus.PlusActivity'" build/badging.txt
-          grep '^uses-permission' build/badging.txt | LC_ALL=C sort > build/permissions.txt
-          diff -u - build/permissions.txt <<'EXPECTED'
-          uses-permission: name='android.permission.READ_EXTERNAL_STORAGE'
-          uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
-          EXPECTED
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            bash tools/check-x3.sh "$GITHUB_REF_NAME"
+          else
+            bash tools/check-x3.sh
+            bash tools/tests/android/run.sh
+          fi
       - name: Sign release
         if: github.ref_type == 'tag'
         env:

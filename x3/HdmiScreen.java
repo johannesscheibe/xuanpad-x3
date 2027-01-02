@@ -17,10 +17,14 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
     private final Runnable timeout = this::dismiss;
     private HdmiInput input;
     private boolean trial = true;
+    private HdmiControls controls;
+    private boolean closing;
 
     HdmiScreen(Activity activity) {
         this(activity, message -> android.util.Log.d("X3-HDMI", message), false);
         trial = false;
+        controls = new HdmiControls(getContext());
+        addContentView(controls, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));
     }
 
     HdmiScreen(Activity activity, Consumer<String> log, boolean useHolder) {
@@ -34,10 +38,12 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {
+        if (closing) return;
         try {
             input = new HdmiInput(log, useHolder);
             input.start(holder);
             if (!trial) {
+                controls.showPending();
                 screen.postDelayed(reconnectOnce, 800);
                 return;
             }
@@ -61,7 +67,7 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
             status = "HDMI-Verbindung fehlgeschlagen · " + e.getClass().getSimpleName();
         }
         log.accept(status);
-        if (manual) Toast.makeText(getContext(), status, Toast.LENGTH_LONG).show();
+        if (manual) Toast.makeText(getContext(), status, Toast.LENGTH_SHORT).show();
     }
 
     private void failure(String detail) {
@@ -71,6 +77,7 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent key) {
+        if (!trial && controls.handle(code, key.getRepeatCount())) return true;
         if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) {
             if (key.getRepeatCount() > 0) return true;
             if (!trial) {
@@ -87,9 +94,21 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
 
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
 
-    @Override public void surfaceDestroyed(SurfaceHolder holder) { release(); }
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (controls != null) controls.surfaceLost();
+        release();
+        if (!closing) screen.post(this::dismiss);
+    }
 
     @Override public void dismiss() {
+        if (closing) return;
+        closing = true;
+        screen.removeCallbacks(reconnectOnce);
+        if (controls == null) closeScreen();
+        else controls.release(this::closeScreen);
+    }
+
+    private void closeScreen() {
         release();
         super.dismiss();
     }
@@ -98,10 +117,8 @@ final class HdmiScreen extends Dialog implements SurfaceHolder.Callback {
         screen.removeCallbacks(reconnectOnce);
         screen.removeCallbacks(timeout);
         if (input != null) {
-            String result = input.close();
+            input.close();
             input = null;
-            if (!trial && result != null)
-                Toast.makeText(getContext(), result, Toast.LENGTH_LONG).show();
         }
     }
 }

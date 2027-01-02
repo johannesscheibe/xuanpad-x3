@@ -28,28 +28,22 @@ controls system startup, privileged services and the projection hardware.
 
 ## X3 Plus
 
-[X3 Plus](x3/) is an offline start screen for the projector's remote.
-In [0.8.0](docs/home.md#x3-plus-080), X3 plays USB videos, switches to HDMI
-and adjusts optical focus directly. The projector still uses the vendor
-dialog for keystone correction. The USB updater requests storage read access and permission to
-open the Android installer. X3 Plus has no internet permission. The vendor apps it opens
-retain their own permissions, so network isolation is a separate step.
+[X3 Plus](x3/) puts USB video, HDMI, optical focus, four-corner keystone
+correction, picture and sound controls on the remote. Press ↑ during
+playback to adjust the picture or volume. The [remote guide](docs/home.md#x3-plus-10-rc-1)
+covers the controls and how to undo a change.
 
-![X3 Plus 0.4 with USB selected and all nine remote controls visible](docs/screenshots/x3-plus-0.4/usb.png)
+![X3 Plus 1.0 RC 1 home screen rendered on Android 9 with USB selected](docs/screenshots/x3-plus-1.0-rc.1/plus-home.png)
 
-Version 0.4 puts USB and HDMI above seven controls. Move the focus with
-the arrow keys to see what each tile does. Press OK to select it.
-The [screenshots and remote guide](docs/home.md#x3-plus-04) show the
-rendered interface at 1280 × 720. The owner tested 0.4 on the X3 and
-reported that all functions worked. The [projection photo](docs/screenshots/x3-plus-0.4/projector.jpg)
-shows the picture mode tile selected.
+**1.0.0-rc.1 is ready for device testing.** The [local preview](docs/releases.md#release-candidate-lokal-prüfen)
+installs alongside X3 Plus. Earlier builds passed individual USB, HDMI,
+focus and keystone tests on the X3. The [offline test](docs/offline.md#abnahme-für-x3-plus-10)
+still needs to confirm cold starts, source changes, recovery and an hour of
+playback on this build. The signed USB update requires a separate test.
 
-On the X3, we verified USB playback with audio, pause and seeking in
-X3 Home. The vendor's startup picker launched X3 Launcher directly after
-the boot animation. X3 Plus added HDMI selection and automatic return
-after pressing Home. With the delay set to 100 ms in 0.2, the stock menu
-was no longer visible during normal use. One HDMI test returned to the
-stock menu. We could not reproduce it at either 100 or 450 ms.
+Neither package requests internet access. X3 Plus can open the Android
+installer for updates. The preview only requests storage read access.
+The vendor apps retain their own permissions. Keep the projector offline.
 
 The firmware still handles Home. X3 Plus listens for the Home signal and
 brings itself forward while its activity is alive. Keep the stock launcher

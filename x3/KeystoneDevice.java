@@ -21,20 +21,24 @@ final class KeystoneDevice implements KeystoneStore.Port {
     public String get(String key) { return Diagnostics.property(key); }
     public boolean pending() { return prefs.getBoolean("pending", false); }
     public Keystone backup() {
-        String saved = prefs.getString("backup", null);
+        String saved = prefs.getString("beforeWrite", prefs.getString("backup", null));
         return saved == null ? null : new Keystone(saved);
     }
 
-    public boolean save(Keystone values) {
-        return prefs.edit().putString("backup", values.encode()).putBoolean("pending", true).commit();
+    public boolean begin(Keystone values) {
+        return prefs.edit().putString("beforeWrite", values.encode()).putBoolean("pending", true).commit();
     }
 
-    public boolean finish() { return prefs.edit().putBoolean("pending", false).commit(); }
+    public boolean finish(Keystone newBackup) {
+        SharedPreferences.Editor edit = prefs.edit().remove("beforeWrite").putBoolean("pending", false);
+        if (newBackup != null) edit.putString("backup", newBackup.encode());
+        return edit.commit();
+    }
 
     public String recovery() { return prefs.getString("probe", null); }
 
-    public boolean record(String value) {
-        return prefs.edit().putString("probe", value).commit();
+    public boolean clearProbe() {
+        return prefs.edit().remove("probe").commit();
     }
 
     public void connect(boolean vendor) throws ReflectiveOperationException {

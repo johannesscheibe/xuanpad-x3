@@ -58,7 +58,7 @@ public final class KeystoneActivity extends Activity {
 
     private void menu() {
         if (device.recovery() != null) {
-            probe(true);
+            recoverProbe();
             return;
         }
         if (draft == null) {
@@ -70,23 +70,26 @@ public final class KeystoneActivity extends Activity {
         }
         String[] items = {NAMES[0], NAMES[1], NAMES[2], NAMES[3],
                 paired ? "Nur eine Ecke bewegen" : "Gegenüberliegende Ecke spiegeln",
-                "Entwurf verwerfen", "Am Projektor speichern", "Sicherung wiederherstellen", "Schreibzugriff testen"};
+                "Entwurf verwerfen", "Am Projektor speichern", "Sicherung wiederherstellen"};
         new AlertDialog.Builder(this).setTitle("Trapez · " + NAMES[corner])
             .setItems(items, (d, i) -> {
                 if (i < 4) corner = i;
                 else if (i == 4) paired = !paired;
                 else if (i == 5) draft = original;
                 else if (i == 6) confirm(draft, false);
-                else if (i == 7) restore();
-                else probe(false);
+                else restore();
                 grid.invalidate();
             }).show();
     }
 
     private void restore() {
-        Keystone backup = device.backup();
-        if (backup == null) Toast.makeText(this, "Keine Sicherung vorhanden", Toast.LENGTH_LONG).show();
-        else confirm(backup, true);
+        try {
+            Keystone backup = device.backup();
+            if (backup == null) Toast.makeText(this, "Keine Sicherung vorhanden", Toast.LENGTH_LONG).show();
+            else confirm(backup, true);
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, "Sicherung unlesbar. Bitte das Herstellermenü nutzen.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void confirm(Keystone target, boolean restoring) {
@@ -103,15 +106,11 @@ public final class KeystoneActivity extends Activity {
             }).show();
     }
 
-    private void probe(boolean recovery) {
-        new AlertDialog.Builder(this)
-            .setTitle(recovery ? "Testwert zurücksetzen?" : "Schreibzugriff testen?")
-            .setMessage(recovery ? "X3 prüft die gesicherte Ecke und setzt nur den eigenen Testwert zurück."
-                : "X3 verschiebt den Wert oben links je Zugriff kurz um einen Pixel und stellt ihn wieder her. "
-                + "Kein Bild-Update. Bitte den Projektor eingeschaltet lassen. Der Entwurf wird verworfen.")
+    private void recoverProbe() {
+        new AlertDialog.Builder(this).setTitle("Testwert zurücksetzen?")
+            .setMessage("X3 prüft die gesicherte Ecke und setzt nur den eigenen Testwert zurück.")
             .setNegativeButton("Abbrechen", null)
-            .setPositiveButton(recovery ? "Zurücksetzen" : "Testen",
-                (d, i) -> execute(() -> KeystoneProbe.run(device))).show();
+            .setPositiveButton("Zurücksetzen", (d, i) -> execute(() -> KeystoneProbe.restore(device))).show();
     }
 
     private void execute(java.util.function.Supplier<String> operation) {

@@ -281,3 +281,50 @@ in derselben App die Sicherung wiederherstellen.
 X3 schreibt beide Gruppen von Eckwerten. Die Klasse für den HiSilicon-Dienst
 lädt X3 aus der vorinstallierten App `com.smart.setting`. Diese App muss
 installiert bleiben. Die Zugriffsrechte stammen weiterhin von X3.
+
+## X3 Plus 1.0 RC 1
+
+Auf der Startseite liegen die beiden Quellen oben. Darunter stehen vier
+Werkzeuge. Die Fußzeile zeigt, was ein kurzer oder langer Druck auf OK
+auslöst. Die Bilder zeigen die Android-9-Simulation mit 1280 × 720 Pixeln.
+Der [Test am Projektor](offline.md#abnahme-für-x3-plus-10) steht noch aus.
+
+![Startseite von X3 Plus mit ausgewählter USB-Kachel](screenshots/x3-plus-1.0-rc.1/plus-home.png)
+
+| Kachel | OK drücken | OK halten |
+|---|---|---|
+| USB | Videos durchsuchen | Dateimanager für Dateien und APKs |
+| HDMI | HDMI anzeigen | Quellenwahl |
+| Fokus | Mit ↑ und ↓ die Linse bewegen | Projektoreinstellungen |
+| Trapez | Ecken im Raster einstellen | Trapezmenü des Herstellers |
+| Bild + Ton | Regler mit Testbild öffnen | Bildmodus des Herstellers |
+| Extras | Zweite Seite öffnen | – |
+
+**USB.** Auf einer Videodatei startet OK den ersten Player, langes OK
+den zweiten. OK pausiert und setzt fort. ← und → springen zehn Sekunden,
+wenn die Länge bekannt ist. ↑ öffnet die Regler. Auf **Lautstärke**
+schaltet OK den Ton aus oder wieder ein. **Behalten** übernimmt die
+Änderungen. Zurück verwirft offene Änderungen. Die drei Bildprofile
+speichern die Bildwerte ohne Lautstärke.
+
+**HDMI.** ↑ öffnet die Regler im laufenden Bild. ↑ und ↓ wechseln den
+Regler, ← und → ändern den Wert. OK übernimmt alle Änderungen, Zurück
+verwirft sie. Bei geschlossenen Reglern verbindet OK das Bild erneut
+und Zurück beendet HDMI. Erscheint **Offene HDMI-Vorschau** beim nächsten
+Öffnen, mit Zurück die vorherigen Werte wiederherstellen oder mit OK die
+aktuellen behalten.
+
+**Trapez.** Die Pfeile bewegen die gewählte Ecke im Entwurf. Erst
+**OK → Am Projektor speichern → Anwenden** ändert die Projektion für alle
+Quellen. Bei einer Unterbrechung in derselben App **OK → Sicherung
+wiederherstellen** wählen. Vorher weder die App entfernen noch ihre Daten
+löschen.
+
+![Extras von X3 Plus mit Update, Diagnose, Start-App, Home-Taste, Apps und Original](screenshots/x3-plus-1.0-rc.1/plus-extras.png)
+
+**Extras.** Die blaue App **X3 Plus** bietet hier **Update**. Die gelbe
+**X3 Vorschau** hat an derselben Stelle **Beenden**. **Start-App** legt
+fest, was nach dem Einschalten erscheint. **Home-Taste** steuert die
+Rückkehr zur laufenden App. In der Vorschau ist diese Rückkehr anfangs
+ausgeschaltet. **Original** öffnet das Herstellermenü. Zurück führt von
+Extras wieder zur Startseite.

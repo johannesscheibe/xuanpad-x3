@@ -1,11 +1,109 @@
 # X3 ohne Netz nutzen
 
-Prüfe zuerst, ob der zusammengebaute X3 mit der installierten Firmware,
-der Fernbedienung und einem USB-Stick allein auskommt. Du brauchst weder
-Rechner noch Konto. HDMI ist optional. Am Gerät wurde für diesen Bericht
-nichts getestet oder geändert.
+## Abnahme für X3 Plus 1.0
 
-## Prüfliste
+Frühere Versionen haben USB, HDMI, Fokus und Trapez am Gerät einzeln
+bestanden. Der gemeinsame Test mit **X3 Vorschau 1.0.0-rc.1** steht aus.
+Ziel ist die tägliche Bedienung mit der Fernbedienung ohne Netz, Konto
+oder angeschlossenen Computer.
+
+### Einmal vorbereiten
+
+1. Einen beschreibbaren Stick mit `X3-Vorschau.apk` und einem bekannten
+   Video mit Ton für mindestens eine Stunde vorbereiten. Keine Firmware
+   auf den Stick legen. Eine HDMI-Quelle mit Bild und Ton bereithalten.
+2. Bisherige Start-App und Home-Einstellung notieren. Die Home-Rückkehr
+   in X3 Plus ausschalten. In älteren Versionen dazu auf **Original** OK
+   halten. X3 Plus und alle Herstellerpakete installiert lassen.
+3. Falls eine ältere Vorschau installiert ist, dort zuerst offene Änderungen
+   zurücksetzen und benötigte Trapezsicherungen wiederherstellen. Ist sie
+   die Start-App, vor dem Entfernen **Default Launcher** wählen.
+   Die Testsignatur kann wechseln. Nur bei einem Signaturkonflikt die alte
+   **X3 Vorschau** entfernen. Dabei gehen ihre Profile und Sicherungen verloren.
+4. Im Dateimanager des Projektors `X3-Vorschau.apk` öffnen und installieren.
+   Die gelbe **X3 Vorschau** öffnen. Unter **Extras → Start-App** diese
+   Vorschau auswählen und unter **Home-Taste** 100 ms einstellen. Die
+   Home-Rückkehr darf nur in einer App aktiv sein.
+
+![Extras der Vorschau mit Beenden und anfangs ausgeschalteter Home-Rückkehr, unter Android 9 gerendert](screenshots/x3-plus-1.0-rc.1/preview-extras.png)
+
+### Ein Durchgang am Projektor
+
+Bei einer Temperaturwarnung oder einem Lüfterausfall den Test abbrechen
+und das Gerät regulär ausschalten. Vor dem Trennen vom Strom immer den
+Lüfternachlauf abwarten.
+
+- [ ] **Kaltstart.** WLAN ausschalten, LAN trennen. Bluetooth für die
+  Fernbedienung bei Bedarf eingeschaltet lassen. Regulär ausschalten und
+  einen Kaltstart ohne Stick machen. Nach Logo und Ladeanimation soll die
+  Vorschau ohne Anmeldung erscheinen. WLAN muss aus bleiben.
+- [ ] **USB.** Stick einstecken, Lesezugriff erlauben. Bild, Ton, Pause und
+  Springen prüfen. Zur Dateiliste zurückkehren. Ohne laufende Wiedergabe
+  den Stick abziehen und **Neu einlesen** wählen. Nach dem Einstecken
+  erneut einlesen und dasselbe Video starten.
+- [ ] **Bild und Ton.** Im Video ↑ drücken. Ausgangswerte notieren.
+  Bei hörbarem Ton auf **Lautstärke** OK drücken, **Behalten** wählen und
+  das Menü schließen. Erneut öffnen und mit OK den vorigen Pegel
+  wiederherstellen. **Behalten** wählen. Sättigung ändern, ein freies
+  Bildprofil speichern und mit Zurück verwerfen. Lautstärke ändern und
+  das Profil laden. Nur die Bildwerte sollen wechseln. **Zurücksetzen**
+  wählen. Eine kleine Änderung der Sättigung für den Neustart behalten.
+  Gelesene Werte und sichtbare Wirkung im Video getrennt notieren.
+- [ ] **Quellen.** USB → HDMI → USB → HDMI → USB mit Bild und Ton prüfen.
+  Das HDMI-Kabel während der HDMI-Anzeige abziehen und wieder einstecken.
+  Falls das Bild schwarz bleibt, bei geschlossenen Reglern OK drücken.
+  Notieren, ob das Bild von selbst oder erst nach OK zurückkehrt.
+- [ ] **HDMI-Regler.** Mit ↑ öffnen. Mit ↑ und ↓ auswählen, mit ← und →
+  ändern. Zurück muss die Änderung verwerfen. OK muss sie übernehmen.
+  Bei einer weiteren Änderung Home drücken. HDMI erneut öffnen. Die
+  Änderung muss verworfen sein oder sich im Hinweis **Offene HDMI-Vorschau**
+  mit Zurück verwerfen lassen. Ausgangswerte prüfen.
+- [ ] **Optik.** Im Fokusbild ↑ und ↓ kurz drücken und halten. Beim
+  Loslassen muss der Motor stoppen. Unter **Trapez** eine Ecke um wenige
+  Pixel bewegen. Mit OK → **Am Projektor speichern** → **Anwenden**
+  bestätigen. Bildkante bei HDMI prüfen. Bis zur Wiederherstellung keine
+  zweite Änderung speichern, sonst ersetzt sie die Sicherung.
+- [ ] **Dauerlauf.** Ein Video mindestens 60 Minuten offline abspielen.
+  Auf Tonversatz, Aussetzer, unerwartete Dialoge und Lüfter achten. Mit
+  Home zur Vorschau zurückkehren.
+- [ ] **Neustart und Rückweg.** Zweiten Kaltstart ohne Stick durchführen.
+  Start-App, Home, WLAN, Trapez und die gespeicherte Sättigung prüfen.
+  Unter **Trapez** mit OK → **Sicherung wiederherstellen** → **Anwenden**
+  die ursprünglichen Ecken wiederherstellen. Bild und Ton auf die
+  notierten Werte setzen. Bei einer offenen Änderung die App installiert
+  lassen, bis die Wiederherstellung bestätigt ist.
+- [ ] **Bericht.** Stick einstecken. Unter **Extras → Diagnose → Bericht
+  auf USB speichern** die Pfadmeldung abwarten. Die Datei liegt unter
+  `Android/data/de.lokal.x3preview/files/X3-Diagnose-*.txt`. Den Stick vor
+  der Deinstallation entnehmen und den Bericht sichern. Manuelle
+  Beobachtungen zu Bild, Ton und Lüfter separat festhalten.
+
+Zum Abschluss in der Vorschau die Home-Rückkehr ausschalten, die bisherige
+Start-App wählen und **Extras → Beenden** drücken. Die vorherige
+Home-Einstellung in X3 Plus wiederherstellen. Falls die Vorschau nicht
+startet, über das Originalmenü **X3 Startmenü** öffnen und die Start-App
+zurückstellen. Die [Testversion](releases.md#release-candidate-lokal-prüfen)
+installiert keine Updates. Das signierte Update mit Erhalt der Einstellungen
+braucht einen eigenen Test mit X3 Plus.
+
+## Abhängigkeiten auf der getesteten Firmware
+
+| Komponente | Aufgabe und Entscheidung |
+|---|---|
+| `com.smart.setting` | Installiert lassen. X3 lädt die HiSilicon-Klasse für die Trapezkorrektur aus der vorinstallierten APK. Sie stellt auch die Start-App-Auswahl bereit. |
+| `com.smart.mware` | Aktiv lassen. Enthält Temperaturwarnung, Abschaltanforderung und Quellenwahl. Eine unabhängige Abschaltung ist nicht belegt. |
+| `com.hisilicon.bootwizard`, `com.launcher` | Aktiv lassen. Der Bootwizard verarbeitet HOME. Der ursprüngliche Launcher bleibt der Rückweg. |
+| HiSilicon TV-API, TV- und Systemdienste | HDMI, Bildregler und Fokus nutzen die TV-API. Die vollständige Dienstkette ist unbekannt. Keine Dienste abschalten. |
+| `com.hisilicon.explorer`, Android-Paketinstallation | Für Dateien und manuelle Updates behalten. X3 spielt USB-Videos selbst ab. |
+| `com.smart.adevice`, `com.smart.remote.control` | Keine direkte Abhängigkeit der Wiedergabe im X3-Code gefunden. Auswirkungen einer Deaktivierung auf System und Fernbedienung sind ungeprüft. |
+
+Die Tabelle beruht auf dem X3-Code, den [APK-Befunden](apks.md) und den
+[Gerätetests](home.md). Sie ist keine Freigabe für das Hauptnetz.
+Die Herstellerdienste behalten ihre eigenen Berechtigungen.
+
+## Separate Prüfliste für die Hersteller-Apps
+
+Diese Versuche gehören nicht zur Abnahme der Vorschau.
 
 Bei auffälliger Kühlung, etwa wenn der Lüfter im Betrieb aussetzt oder
 eine Temperaturwarnung erscheint, sofort regulär ausschalten. Brich die
@@ -65,14 +163,6 @@ Gastnetz trotz Internetsperre. Ohne Netzverbindung bleiben Sendeversuche
 und mögliche Telemetrie ungeklärt. Das [USB-Paket](firmware.md) könnte
 beim Einschalten ein Update starten. Seine Eignung für diese Platine
 ist ungeklärt. Es gehört auf keinen Teststick.
-
-| Funktion | Stand vor der Prüfung |
-|---|---|
-| Lokale Wiedergabe | Unbekannt. Ein USB-Export belegt keine Videowiedergabe. |
-| HDMI-Eingang | Abgeleitet aus HDMIIn1Check und HDMIIn2Check in `com.smart.dmg`. |
-| Fokus | Abgeleitet aus Autofokus-Hinweisen in `com.smart.ai.graphics`. |
-| Trapezkorrektur | Abgeleitet aus ManualKeystoneActivity in `com.smart.setting`. |
-| Kühlung | Unbekannt. Die Lüftersteuerung ist keinem Paket zugeordnet. |
 
 Die [APK-Analyse](apks.md#package-references-and-test-order) begründet die
 Testreihenfolge. Sie belegt weder die Wirkung der Schalter noch den

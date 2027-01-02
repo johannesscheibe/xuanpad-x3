@@ -1,8 +1,45 @@
 # X3 Plus über GitHub Actions veröffentlichen
 
-Das Repo baut bei Pushes auf main und Pull Requests eine unsignierte
-Testversion. Erst ein Tag wie `v0.5.0` startet die Signierung. GitHub Releases
-enthält die APK, ihre SHA-256-Prüfsumme und automatisch erzeugte Release Notes.
+Bei Pushes auf main und bei Pull Requests prüft GitHub Actions X3 Plus
+und die getrennte Vorschau. Erst ein Release-Tag wie `v1.0.0` startet die
+Signierung für ein reguläres Update und die Veröffentlichung auf GitHub.
+
+## Release Candidate lokal prüfen
+
+Im Projektverzeichnis mit Java 17, Android-Plattform 28, Android Build
+Tools und Python 3 ausführen. Für die zweite Prüfung braucht der Rechner
+Maven und beim ersten Lauf Zugriff auf die Paketquellen. Die App auf dem
+Projektor braucht dafür kein Netz.
+
+```sh
+bash tools/check-x3.sh
+bash tools/tests/android/run.sh
+```
+
+Der erste Befehl prüft die Versionslogik und die Java-Tests. Er baut beide
+Pakete und kontrolliert unter anderem Android-Version, Berechtigungen und
+TV-Startpunkt. Der zweite Befehl testet beide Varianten mit Robolectric
+unter Android 9. Die gerenderten Ansichten liegen unter `build/rc-ui/`.
+Die Tests simulieren die HiSilicon-Schnittstelle. Bild, Ton und Optik
+brauchen den [Test am Projektor](offline.md#abnahme-für-x3-plus-10).
+
+| Datei | Zweck |
+|---|---|
+| `build/preview/X3-Vorschau.apk` | Testsignierte App `de.lokal.x3preview`. Im Dateimanager neben X3 Plus installieren. |
+| `build/release/aligned.apk` | Unsigniertes X3 Plus `de.lokal.plus` zur Prüfung. Nicht auf den Stick kopieren. |
+
+Die Vorschau speichert Einstellungen und Sicherungen getrennt von
+X3 Plus. Ein neuer Build kann eine andere Testsignatur haben.
+Für die Abnahme dieselbe APK aufheben. Unter **Extras** steht in der
+Vorschau **Beenden**. Das signierte USB-Update lässt sich nur in X3 Plus
+testen.
+
+`1.0.0-rc.1` hat den Android-Versionscode `999001`. Der spätere Tag
+`v1.0.0` ergibt `1000000`. Mit `bash tools/check-x3.sh v1.0.0` lässt sich
+der spätere Build lokal ohne Veröffentlichung prüfen. Das ersetzt die
+unsignierte APK im Build-Ordner. Für den RC danach erneut den ersten
+Befehl ohne Tag ausführen. Das Release-Skript akzeptiert nur numerische
+Versionen mit drei Teilen.
 
 ## Einmal am Mac einrichten
 
@@ -60,7 +97,8 @@ Lokale Tests laufen mit `python3 -B -m unittest x3.test_release`.
 Für den Wechsel von 0.5.0 auf 0.6.0 öffne unter USB die Datei
 `X3-Plus.apk` und bestätige das Update. Lass X3 Plus installiert.
 
-Ab 0.6.0 drücke auf USB oder HDMI die Pfeiltaste nach oben und wähle
+In X3 Plus 1.0 öffne **Extras → Update**. Auf der früheren Startseite
+ab 0.6.0 drücke auf USB oder HDMI die Pfeiltaste nach oben und wähle
 „Update“. Erlaube den Speicherzugriff. X3 Plus sucht im Hauptordner
 des Sticks nach `X3-Plus.apk` und prüft Paketname, Signatur und Versionscode
 einer lokalen Kopie. Nur eine neuere Version mit passender Signatur kommt
